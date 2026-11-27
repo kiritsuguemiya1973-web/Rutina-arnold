@@ -205,10 +205,32 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;animation:none!important}
 }
+.sets{margin:12px 4px 0;display:grid;gap:6px}
+.sets h4{margin:0;font-size:14px;color:var(--ink2)}
+.sets .prev{font-size:13px;color:var(--ink2)}
+.setrow{display:grid;grid-template-columns:22px 1fr 1fr 48px;gap:6px;align-items:center}
+.setrow i{font-style:normal;font-weight:700;font-size:13px;color:var(--ink2);text-align:center}
+.setrow input{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink);font:inherit;font-size:16px;font-weight:700;padding:0 10px}
+.setrow button{height:44px;border-radius:10px;border:2px solid var(--ink2);display:grid;place-items:center}
+.setrow button svg{width:20px;height:20px;opacity:0}
+.setrow.ok button{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.setrow.ok button svg{opacity:1}
+.edrow{display:flex;gap:8px;padding:0 12px 12px}
+.btn,.edrow button{min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid var(--ink2);font-weight:700;font-size:14px}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:14px 20px 0;align-items:center}
+.jk{margin-top:12px}
+.hero .btn{border-color:var(--on);color:var(--on)}
+#rest{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:6;max-width:536px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+#rest[hidden]{display:none}
+#rest b{font-family:var(--f-display);font-size:34px;line-height:1;min-width:76px}
+#rest span{flex:1;font-size:13px;font-weight:700}
+#rest button{min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid currentColor;font-weight:700;font-size:13px}
 </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="rest" hidden><b id="restN">1:30</b><span>Descanso</span><button id="rest15">+15 s</button><button id="restX">Saltar</button></div>
 <nav class="tabs" aria-label="Secciones"><div class="in">
   <button id="tabHoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/></svg>Rutina</button>
   <button id="tabCal" data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.5l2.2 2.2L15.5 13"/></svg>Calendario</button>
@@ -502,6 +524,19 @@ try{const r=localStorage.getItem(STORE);if(r){const o=JSON.parse(r);if(o&&o.days
 store.penalties=store.penalties||{};
 if(typeof store.bestStreak!=='number')store.bestStreak=0;
 if(typeof store.lastStreakRecord!=='number')store.lastStreakRecord=0;
+store.log=store.log||{};store.jokers=store.jokers||{};store.edits=store.edits||{};
+store.edits.hidden=store.edits.hidden||[];store.edits.over=store.edits.over||{};store.edits.added=store.edits.added||{};
+if(![60,90,120].includes(store.rest))store.rest=90;
+function applyEdits(){
+  const E=store.edits;
+  D.forEach((d,di)=>{
+    d.g.forEach(g=>{g.ex=g.ex.filter(x=>!E.hidden.includes(x.id)).map(x=>E.over[x.id]?Object.assign({},x,E.over[x.id]):x)});
+    (E.added[di]||[]).forEach(x=>{let g=d.g.find(q=>q.g==='Extras');if(!g){g={g:'Extras',ex:[]};d.g.push(g)}g.ex.push(x)});
+    d.g=d.g.filter(g=>g.ex.length);
+    d.items=[];d.g.forEach(g=>g.ex.forEach(x=>d.items.push(x)));
+  });
+}
+applyEdits();
 function save(){try{localStorage.setItem(STORE,JSON.stringify(store))}catch(e){}}
 const today=sod(new Date());
 let sel=new Date(today),view='hoy',calY=today.getFullYear(),calM=today.getMonth(),openId=null;
@@ -537,6 +572,7 @@ function streakUpTo(end,lenientFirst){
     if(d.getDay()!==0){
       if(status(d).done)n++;
       else if(lenientFirst&&i===0){/* hoy en curso: no rompe la racha todavía */}
+      else if(store.jokers[key(d)]){/* comodín: no rompe ni suma */}
       else break;
     }
     d.setDate(d.getDate()-1);
@@ -635,45 +671,73 @@ function weekStrip(){
   }
   return h+'</div>';
 }
-function exItemHTML(x,done,future){
+const yday=new Date(today);yday.setDate(yday.getDate()-1);
+const locked=d=>d<yday;
+let editing=false;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=t=>t.trim().replace(/^(\d+)\s*[x×]\s*/i,'$1 × ');
+function jokersThisMonth(d){return Object.keys(store.jokers).filter(k=>k.slice(0,7)===key(d).slice(0,7)).length}
+function prevLog(k,id){const ks=Object.keys(store.log).filter(x=>x<k&&store.log[x][id]).sort();return ks.length?store.log[ks[ks.length-1]][id]:null}
+function setLog(id,i,patch){
+  const k=key(sel);store.log[k]=store.log[k]||{};const a=store.log[k][id]=store.log[k][id]||[];
+  for(let j=0;j<i;j++)a[j]=a[j]||{};
+  a[i]=Object.assign(a[i]||{},patch);save();
+}
+function setsHTML(x,off){
+  const n=parseInt(x.s,10)||3,k=key(sel),cur=(store.log[k]||{})[x.id]||[],pv=prevLog(k,x.id);
+  let h='<div class="sets"><h4>Registro de series</h4>';
+  if(pv){const t=pv.filter(r=>r&&(r.k||r.r)).map(r=>(r.k||'?')+' kg × '+(r.r||'?')).join(' · ');if(t)h+=`<div class="prev">Última vez: ${esc(t)}</div>`}
+  for(let i=0;i<n;i++){
+    const r=cur[i]||{},dis=off?' disabled':'';
+    h+=`<div class="setrow${r.d?' ok':''}" data-set="${i}"><i>${i+1}</i><input type="number" inputmode="decimal" min="0" placeholder="kg" value="${esc(r.k||'')}" aria-label="Peso serie ${i+1}"${dis}><input type="number" inputmode="numeric" min="0" placeholder="reps" value="${esc(r.r||'')}" aria-label="Repeticiones serie ${i+1}"${dis}><button type="button" data-setdone aria-label="Serie ${i+1} hecha"${dis}>${CHECK}</button></div>`;
+  }
+  return h+'</div>';
+}
+function exItemHTML(x,done,off){
   let bold=x.s;
   if(x.s.includes(' × '))bold=x.s.replace(' × ',' series de ')+' repeticiones';
   else if(x.s.endsWith(' reps'))bold=x.s.slice(0,-5)+' repeticiones';
   else if(x.s.endsWith(' seg'))bold=x.s.slice(0,-4)+' segundos';
+  const sets=x.s.includes(' × '),hasD=x.f||sets,pen=x.id.indexOf('pen-')===0;
   return `<li class="ex${done?' done':''}" data-id="${x.id}">
     <div class="row">
-      <button class="tick" data-tick="${x.id}" aria-pressed="${done}" aria-label="Marcar ${x.n} como terminado"${future?' disabled':''}><span>${CHECK}</span></button>
-      ${x.f?`<button class="info" data-open="${x.id}" aria-expanded="false"><span class="nm">${x.n}</span><span class="sr">${x.s}</span>${CHEV}</button>`
-           :`<div class="info"><span class="nm">${x.n}<small>${x.tip}</small></span><span class="sr">${x.s}</span></div>`}
+      <button class="tick" data-tick="${x.id}" aria-pressed="${done}" aria-label="Marcar ${esc(x.n)} como terminado"${off?' disabled':''}><span>${CHECK}</span></button>
+      ${hasD?`<button class="info" data-open="${x.id}" aria-expanded="false"><span class="nm">${esc(x.n)}</span><span class="sr">${esc(x.s)}</span>${CHEV}</button>`
+           :`<div class="info"><span class="nm">${esc(x.n)}<small>${esc(x.tip)}</small></span><span class="sr">${esc(x.s)}</span></div>`}
     </div>
-    ${x.f?`<div class="detail" hidden><div class="figwrap"></div><p class="how"><b>${bold}</b>${x.tip}</p></div>`:''}
+    ${editing&&!pen?`<div class="edrow"><button data-ed="${x.id}">Editar</button><button data-del="${x.id}">Quitar</button></div>`:''}
+    ${hasD?`<div class="detail" hidden>${x.f?'<div class="figwrap"></div>':''}<p class="how"><b>${esc(bold)}</b>${esc(x.tip)}</p>${sets?setsHTML(x,off):''}</div>`:''}
   </li>`;
 }
 function renderToday(){
   live=null;
   const dw=sel.getDay(),day=D[dw],k=key(sel),future=sel>today;
   const st=status(sel),dl=doneList(k),n=streakUpTo(sel,key(sel)===key(today));
-  const pen=store.penalties[k];
+  const pen=store.penalties[k],lockd=locked(sel),jk=store.jokers[k];
+  const canJ=!st.done&&!day.rest&&sel<=today&&!lockd&&jokersThisMonth(sel)<1;
   let h=weekStrip();
   h+=`<section class="hero d-${day.c}${st.done?' complete':''}" id="hero">
     <p class="date">${DOWN[dw]} ${sel.getDate()} de ${MES[sel.getMonth()]}${key(sel)===key(today)?' (hoy)':''}</p>
     <h1>${day.n}</h1><p class="sub">${day.tit}</p>
     <div class="streak-pill" aria-label="Racha">${FLAME}<span>${n} ${n===1?'día':'días'} de racha</span></div>
+    ${(jk||canJ)?`<div class="jk">${jk?'<div class="streak-pill"><span>Comodín usado: tu racha sigue viva</span></div>':'<button class="btn" data-joker>Usar comodín de descanso (1 al mes)</button>'}</div>`:''}
     <div class="prog"><div class="cnt"><span id="cn">${st.n}</span><small> / ${st.total}</small></div><div class="bar"><i id="bar" style="width:${st.n/st.total*100}%"></i></div></div>
     <p class="lbl" id="lbl"></p>
     <div class="stamp" aria-hidden="true">${CHECK}</div>
   </section>`;
   if(future)h+=`<p class="futuro">Este día todavía no llega. Puedes ver la rutina, pero solo se marca a partir de hoy hacia atrás.</p>`;
+  if(lockd&&!future)h+=`<p class="futuro">Los días anteriores a ayer ya no se pueden marcar.</p>`;
   if(pen){
     h+=`<div class="pen"><div class="pen-head">${WARN}<div><b>Castigo por racha rota</b><span>Perdiste una racha de ${pen.lost} ${pen.lost===1?'día':'días'}. Suma esto hoy.</span></div><span class="pen-cnt">${pen.done.length}/3</span></div>
-    <ul class="list pen-list d-pen">${pen.items.map(x=>exItemHTML(x,pen.done.includes(x.id),false)).join('')}</ul>
+    <ul class="list pen-list d-pen">${pen.items.map(x=>exItemHTML(x,pen.done.includes(x.id),lockd)).join('')}</ul>
     <p class="pen-done"${pen.done.length===3?'':' hidden'}>Castigo cumplido. Así se responde.</p></div>`;
   }
   day.g.forEach(g=>{
     h+=`<h2 class="grp">${g.g}</h2><ul class="list d-${day.c}">`;
-    g.ex.forEach(x=>{h+=exItemHTML(x,dl.includes(x.id),future)});
+    g.ex.forEach(x=>{h+=exItemHTML(x,dl.includes(x.id),future||lockd)});
     h+='</ul>';
   });
+  h+=`<div class="tools"><button class="btn" data-edmode>${editing?'Terminar edición':'Editar rutina'}</button>${editing?'<button class="btn pri" data-add>+ Agregar ejercicio</button>':''}</div>`;
   if(day.rest)h+=`<p class="restnote">Hoy no hay pesas. Marca cada punto cuando lo hagas para cerrar la semana.</p>`;
   app.innerHTML=h;
   setLabel(st);
@@ -794,6 +858,9 @@ function renderStk(){
     h+=`<div class="stk-card${un?' un':''}"><div class="stk-ic">${stickerSVG(m.id)}</div><b>${m.name}</b><span>${m.n} días</span></div>`;
   });
   h+='</div>';
+  h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${v} s</button>`).join('')}</div>
+  <div class="tools"><button class="btn" id="expBtn">Exportar respaldo</button><button class="btn" id="impBtn">Importar respaldo</button><button class="btn" id="resetEd">Restaurar rutina original</button></div><input type="file" id="impFile" accept="application/json,.json" hidden>
+  <p class="stk-next-done">Guarda un respaldo de vez en cuando: tus datos viven solo en este navegador.</p>`;
   app.innerHTML=h;
 }
 
@@ -822,7 +889,7 @@ document.querySelector('.tabs').addEventListener('click',e=>{
 app.addEventListener('click',e=>{
   const tk=e.target.closest('[data-tick]');
   if(tk){
-    if(sel>today)return;
+    if(sel>today||locked(sel))return;
     const id=tk.dataset.tick,isPen=id.indexOf('pen-')===0;
     if(isPen){togglePen(key(sel),id);syncToday();return}
     const prevBest=store.bestStreak;
@@ -856,6 +923,97 @@ app.addEventListener('click',e=>{
     if(calM<0){calM=11;calY--}
     if(calM>11){calM=0;calY++}
     renderCal();
+  }
+});
+/* --- temporizador de descanso --- */
+let rt=null,rend=0,rhide=null;
+const restEl=document.getElementById('rest'),restN=document.getElementById('restN'),restL=restEl.querySelector('span');
+function tickRest(){
+  const left=Math.max(0,Math.ceil((rend-Date.now())/1000));
+  restN.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  if(left===0)stopRest(true);
+}
+function startRest(sec){clearInterval(rt);clearTimeout(rhide);restL.textContent='Descanso';rend=Date.now()+sec*1000;rt=setInterval(tickRest,250);restEl.hidden=false;tickRest()}
+function stopRest(beep){
+  clearInterval(rt);rt=null;
+  if(!beep){restEl.hidden=true;return}
+  try{if(navigator.vibrate)navigator.vibrate([200,100,200]);const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.4)}catch(e){}
+  restL.textContent='¡A la siguiente serie!';
+  rhide=setTimeout(()=>{restEl.hidden=true;restL.textContent='Descanso'},3000);
+}
+document.getElementById('rest15').addEventListener('click',()=>{rend+=15000;tickRest()});
+document.getElementById('restX').addEventListener('click',()=>{clearTimeout(rhide);stopRest(false)});
+
+app.addEventListener('change',e=>{
+  if(e.target.id==='impFile'){
+    const f=e.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+      try{
+        const o=JSON.parse(r.result);
+        if(!o||typeof o.days!=='object')throw 0;
+        if(!confirm('Esto reemplaza los datos que tienes ahora. ¿Continuar?'))return;
+        localStorage.setItem(STORE,JSON.stringify(o));location.reload();
+      }catch(err){alert('Ese archivo no es un respaldo válido de esta app.')}
+    };
+    r.readAsText(f);return;
+  }
+  const inp=e.target.closest('.setrow input');
+  if(!inp||sel>today||locked(sel))return;
+  const row=inp.closest('.setrow'),ins=row.querySelectorAll('input');
+  setLog(inp.closest('.ex').dataset.id,+row.dataset.set,{k:ins[0].value.slice(0,6),r:ins[1].value.slice(0,4)});
+});
+app.addEventListener('click',e=>{
+  const t=e.target,sd=t.closest('[data-setdone]');
+  if(sd){
+    if(sel>today||locked(sel))return;
+    const row=sd.closest('.setrow'),ins=row.querySelectorAll('input'),d=!row.classList.contains('ok');
+    row.classList.toggle('ok',d);
+    setLog(sd.closest('.ex').dataset.id,+row.dataset.set,{k:ins[0].value.slice(0,6),r:ins[1].value.slice(0,4),d:d?1:0});
+    if(d)startRest(store.rest);
+    return;
+  }
+  const E=store.edits,di=sel.getDay();
+  if(t.closest('[data-edmode]')){editing=!editing;renderToday();return}
+  if(t.closest('[data-add]')){
+    const n=prompt('Nombre del nuevo ejercicio');if(!n||!n.trim())return;
+    const q=prompt('Series y repeticiones (ej. 3 × 10)','3 × 10');if(!q||!q.trim())return;
+    (E.added[di]=E.added[di]||[]).push({id:'c-'+Date.now(),n:n.trim(),s:norm(q),tip:'Ejercicio agregado por ti.'});
+    save();location.reload();return;
+  }
+  const ed=t.closest('[data-ed]');
+  if(ed){
+    const id=ed.dataset.ed,x=findEx(id);if(!x)return;
+    const n=prompt('Nombre del ejercicio',x.n);if(!n||!n.trim())return;
+    const q=prompt('Series y repeticiones (ej. 4 × 8-10)',x.s);if(!q||!q.trim())return;
+    const add=(E.added[di]||[]).find(z=>z.id===id);
+    if(add){add.n=n.trim();add.s=norm(q)}else E.over[id]={n:n.trim(),s:norm(q)};
+    save();location.reload();return;
+  }
+  const dl=t.closest('[data-del]');
+  if(dl){
+    if(D[di].items.length<=1){alert('Cada día necesita al menos un ejercicio.');return}
+    if(!confirm('¿Quitar este ejercicio de la rutina?'))return;
+    const id=dl.dataset.del,ai=(E.added[di]||[]).findIndex(z=>z.id===id);
+    if(ai>=0)E.added[di].splice(ai,1);else E.hidden.push(id);
+    save();location.reload();return;
+  }
+  if(t.closest('[data-joker]')){
+    if(!confirm('El comodín mantiene tu racha sin entrenar este día. Solo tienes uno al mes. ¿Usarlo?'))return;
+    store.jokers[key(sel)]=1;save();updateBestStreak();renderToday();return;
+  }
+  const rs=t.closest('[data-rest]');
+  if(rs){store.rest=+rs.dataset.rest;save();renderStk();return}
+  if(t.closest('#expBtn')){
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(store)],{type:'application/json'}));
+    a.download='rutina-arnold-respaldo-'+key(today)+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
+  }
+  if(t.closest('#impBtn')){document.getElementById('impFile').click();return}
+  if(t.closest('#resetEd')){
+    if(!confirm('Vuelve a la rutina original. Tus chulitos y registros se conservan. ¿Continuar?'))return;
+    store.edits={hidden:[],over:{},added:{}};save();location.reload();
   }
 });
 checkStreakBreak();updateBestStreak();render();
