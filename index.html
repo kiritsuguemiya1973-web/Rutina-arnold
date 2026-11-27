@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#EDEFEA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1322" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Rutina de entrenamiento con calendario, racha y stickers.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rutina Arnold">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Rutina Arnold</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EDEFEA; --panel:#FFFFFF; --panel2:#E3E7E0; --ink:#101B33; --ink2:#4B5670; --line:#CBD1C7; --scene:#9CA7BA;
+  --green:#178A4C; --on-green:#FFFFFF;
+  --blue:#2A5BD7; --on-blue:#FFFFFF;
+  --yellow:#F2B705; --on-yellow:#101B33;
+  --red:#D6404A; --on-red:#FFFFFF;
+  --f-display:"Big Shoulders Display","Arial Narrow","Roboto Condensed",Impact,sans-serif;
+  --f-body:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0C1322; --panel:#152039; --panel2:#0F182D; --ink:#EDF0F6; --ink2:#9FABC4; --line:#27324E; --scene:#4C5A7B;
+    --green:#3DCB80; --on-green:#0C1322;
+    --blue:#6C97FF; --on-blue:#0C1322;
+    --yellow:#FFC933; --on-yellow:#0C1322;
+    --red:#FF7278; --on-red:#0C1322;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0C1322; --panel:#152039; --panel2:#0F182D; --ink:#EDF0F6; --ink2:#9FABC4; --line:#27324E; --scene:#4C5A7B;
+  --green:#3DCB80; --on-green:#0C1322;
+  --blue:#6C97FF; --on-blue:#0C1322;
+  --yellow:#FFC933; --on-yellow:#0C1322;
+  --red:#FF7278; --on-red:#0C1322;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.d-green{--acc:var(--green);--on:var(--on-green)}
+.d-blue{--acc:var(--blue);--on:var(--on-blue)}
+.d-yellow{--acc:var(--yellow);--on:var(--on-yellow)}
+.d-red{--acc:var(--red);--on:var(--on-red)}
+
+#app{max-width:560px;margin:0 auto;padding-bottom:104px}
+
+/* ---------- semana ---------- */
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:12px 12px 10px}
+.wk{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 8px;border-radius:12px;min-height:64px;position:relative}
+.wk .l{font-size:12px;font-weight:700;color:var(--ink2)}
+.wk .n{font-family:var(--f-display);font-weight:800;font-size:22px;line-height:1}
+.wk .m{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line)}
+.wk .m svg{display:none;width:10px;height:10px}
+.wk.ok .m{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.wk.ok .m svg{display:block}
+.wk.part .m{border-color:var(--acc)}
+.wk.part .m::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.wk.sel{background:var(--panel);box-shadow:inset 0 -4px 0 var(--acc)}
+.wk.today .n{text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:3px;text-decoration-color:var(--acc)}
+
+/* ---------- cabecera del día ---------- */
+.hero{background:var(--acc);color:var(--on);padding:22px 20px 20px;position:relative;overflow:hidden}
+.hero .date{font-size:15px;font-weight:500;opacity:.9;margin:0}
+.hero h1{font-family:var(--f-display);font-weight:900;font-size:clamp(56px,20vw,96px);line-height:.88;margin:6px 0 4px;text-transform:uppercase;letter-spacing:-.005em;white-space:nowrap;padding-right:74px}
+.hero .sub{font-size:19px;font-weight:700;margin:0}
+.hero .prog{display:flex;align-items:center;gap:14px;margin-top:18px}
+.hero .cnt{font-family:var(--f-display);font-weight:800;font-size:40px;line-height:1;white-space:nowrap}
+.hero .cnt small{font-size:22px;font-weight:700;opacity:.8}
+.hero .bar{flex:1;height:10px;border-radius:99px;background:color-mix(in srgb,var(--on) 25%,transparent);overflow:hidden}
+.hero .bar i{display:block;height:100%;width:0;background:var(--on);border-radius:99px;transition:width .35s ease}
+.hero .lbl{font-size:14px;font-weight:500;margin:8px 0 0;opacity:.92}
+.stamp{position:absolute;right:16px;top:18px;width:64px;height:64px;border-radius:50%;border:4px solid var(--on);display:grid;place-items:center;transform:scale(.6) rotate(-14deg);opacity:0;transition:transform .35s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.stamp svg{width:34px;height:34px}
+.hero.complete .stamp{transform:scale(1) rotate(-8deg);opacity:1}
+.streak-pill{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:6px 13px 6px 10px;border-radius:99px;background:color-mix(in srgb,var(--on) 16%,transparent)}
+.streak-pill svg{width:16px;height:16px;flex:none}
+.streak-pill span{font-size:13.5px;font-weight:700}
+
+/* ---------- castigo ---------- */
+.d-pen{--acc:var(--red);--on:var(--on-red)}
+.pen{margin:18px 12px 0;background:var(--panel);border:1.5px solid var(--red);border-radius:16px;padding:14px 14px 2px}
+.pen-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.pen-ic{width:24px;height:24px;flex:none;color:var(--red);margin-top:1px}
+.pen-head b{display:block;font-size:15px}
+.pen-head span{display:block;font-size:13px;color:var(--ink2);margin-top:1px}
+.pen-cnt{margin-left:auto;flex:none;font-family:var(--f-display);font-weight:800;font-size:19px;color:var(--red)}
+.pen-list{padding:0}
+.pen-done{margin:0 0 14px;font-size:13.5px;font-weight:700;color:var(--red)}
+.pen-done[hidden]{display:none}
+
+/* ---------- lista ---------- */
+.grp{font-family:var(--f-display);font-weight:800;font-size:26px;margin:24px 20px 8px;line-height:1}
+.list{list-style:none;margin:0;padding:0 12px;display:flex;flex-direction:column;gap:8px}
+.ex{background:var(--panel);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.row{display:flex;align-items:center}
+.tick{width:64px;height:64px;flex:none;display:grid;place-items:center}
+.tick span{width:34px;height:34px;border-radius:50%;border:2.5px solid var(--ink2);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.tick svg{width:20px;height:20px;opacity:0;transform:scale(.4);transition:opacity .15s,transform .2s cubic-bezier(.3,1.6,.5,1)}
+.tick:disabled{cursor:not-allowed;opacity:.5}
+.info{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 14px 10px 0;min-height:64px}
+.info .nm{flex:1;font-weight:700;font-size:16.5px;line-height:1.25}
+.info .nm small{display:block;font-weight:400;font-size:14px;color:var(--ink2);margin-top:2px}
+.info .sr{flex:none;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;background:var(--panel2);padding:5px 9px;border-radius:8px;white-space:nowrap}
+.info .chev{flex:none;width:18px;height:18px;color:var(--ink2);transition:transform .2s}
+.ex.open .chev{transform:rotate(180deg)}
+.ex.done .tick span{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.ex.done .tick svg{opacity:1;transform:none}
+.ex.done .nm{color:var(--ink2);text-decoration:line-through;text-decoration-thickness:2px}
+.detail{padding:0 12px 14px}
+.detail[hidden]{display:none}
+.figwrap{background:var(--panel2);border-radius:12px;overflow:hidden}
+.fig{display:block;width:100%;height:auto}
+.detail .how{margin:12px 4px 0;font-size:15.5px}
+.detail .how b{display:block;font-size:14px;color:var(--ink2);font-weight:700;margin-bottom:2px}
+.futuro{margin:14px 20px 0;padding:10px 14px;border-radius:12px;background:var(--panel);border:1px dashed var(--ink2);font-size:14.5px}
+.restnote{margin:14px 20px 0;color:var(--ink2);font-size:15px}
+.restic{width:34px;height:34px;flex:none}
+
+/* ---------- svg dibujo ---------- */
+.fig .fl{stroke:var(--scene);stroke-width:2;fill:none}
+.fig .sc{stroke:var(--scene);fill:none;stroke-linecap:round}
+.fig .lim{stroke:var(--ink);stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fig .hd{stroke:var(--ink);stroke-width:4.5;fill:var(--panel2)}
+.fig .eqf{fill:var(--acc)}
+.fig .hub{fill:var(--panel2)}
+.fig .eqs{stroke:var(--acc);fill:none;stroke-linecap:round}
+.fig .cab{stroke:var(--acc);stroke-width:1.6;fill:none;stroke-linecap:round}
+.fig .gh{opacity:.24}
+.fig.still .gh{opacity:.4}
+
+/* ---------- calendario ---------- */
+.cal-head{display:flex;align-items:center;justify-content:space-between;padding:20px 12px 6px 20px}
+.cal-head h2{font-family:var(--f-display);font-weight:900;font-size:36px;line-height:1;margin:0;text-transform:capitalize}
+.cal-head .nav{display:flex;gap:4px}
+.cal-head .nav button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--panel);border:1px solid var(--line)}
+.cal-head .nav svg{width:20px;height:20px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 12px 4px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-family:var(--f-display);font-weight:800;font-size:34px;line-height:1}
+.stat span{font-size:13.5px;color:var(--ink2)}
+.dows{display:grid;grid-template-columns:repeat(7,1fr);padding:12px 12px 4px;text-align:center;font-size:12.5px;font-weight:700;color:var(--ink2)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;padding:0 12px}
+.cell{position:relative;aspect-ratio:1/1.12;border-radius:12px;background:var(--panel);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 0 7px}
+.cell.blank{visibility:hidden;border:0;background:none}
+.cell .dn{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.cell.today{border:2.5px solid var(--ink)}
+.cell .mk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;position:relative}
+.cell .mk svg{width:14px;height:14px}
+.cell .mk.ok{background:var(--acc);color:var(--on)}
+.cell .mk.part{background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0)}
+.cell .mk.part::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--panel)}
+.cell .mk.todo{width:9px;height:9px;background:var(--acc);opacity:.55;margin-bottom:7px}
+.cell .mk.rest{width:12px;height:3px;border-radius:3px;background:var(--acc);opacity:.6;border-radius:2px;margin-bottom:8px}
+.cell.rest.donec .mk.rest{display:none}
+.legend{margin:18px 20px 0;display:grid;gap:8px;font-size:14px;color:var(--ink2)}
+.legend div{display:flex;align-items:center;gap:10px}
+.legend i{width:16px;height:16px;border-radius:50%;flex:none;display:inline-block}
+
+/* ---------- racha / stickers ---------- */
+.stk-hero{display:flex;flex-direction:column;align-items:center;padding:30px 20px 20px;text-align:center}
+.stk-flame{width:46px;height:46px;color:var(--yellow)}
+.stk-flame svg{width:100%;height:100%}
+.stk-num{font-family:var(--f-display);font-weight:900;font-size:76px;line-height:.9;margin-top:4px}
+.stk-lbl{font-size:14.5px;color:var(--ink2);font-weight:700;margin-top:2px}
+.stk-warn{margin:14px 10px 0;font-size:13px;color:var(--red);font-weight:700}
+.stk-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px}
+.stk-next{margin:14px 12px 0;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.stk-next-head{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-bottom:8px;color:var(--ink2)}
+.stk-next .bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.stk-next .bar i{display:block;height:100%;background:var(--yellow);border-radius:99px}
+.stk-next-done{margin:14px 20px 0;font-size:14px;color:var(--ink2);text-align:center}
+.stickers{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 20px}
+.stk-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px}
+.stk-ic{width:48px;height:48px;margin-bottom:4px;color:var(--line)}
+.stk-ic svg{width:100%;height:100%}
+.stk-card b{font-size:13px;line-height:1.25}
+.stk-card span{font-size:11.5px;color:var(--ink2)}
+.stk-card:not(.un){opacity:.5}
+.stk-card.un .stk-ic{color:var(--yellow)}
+
+/* ---------- barra inferior ---------- */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:12px;font-size:13px;font-weight:700;color:var(--ink2);min-height:56px}
+.tabs button svg{width:26px;height:26px}
+.tabs button[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.tabs button .dot{position:absolute;top:5px;right:calc(50% - 24px);width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
+
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav class="tabs" aria-label="Secciones"><div class="in">
+  <button id="tabHoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/></svg>Rutina</button>
+  <button id="tabCal" data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.5l2.2 2.2L15.5 13"/></svg>Calendario</button>
+  <button id="tabStk" data-view="stk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c.4 3.3-1.9 4.6-3.4 6.4C7 11 6.2 12.9 6.2 14.8a5.8 5.8 0 0 0 11.6 0c0-1.7-.6-2.9-1.6-4.1-.2 1.5-.9 2.2-1.7 2.6.4-2.8-.3-5.4-2.5-10.8Z"/></svg>Racha</button>
+</div></nav>
+
+<script>
+/* =====================================================================
+   MOTOR DE DIBUJO: figura de palitos animada entre dos posturas
+   Ángulos: 0 = abajo, 90 = derecha (la figura mira a la derecha), 180 = arriba
+   ===================================================================== */
+const T=38,U=24,F=22,TH=32,SH=30;
+const rad=d=>d*Math.PI/180;
+const dir=a=>[Math.sin(rad(a)),Math.cos(rad(a))];
+const add=(p,a,l)=>{const d=dir(a);return [p[0]+d[0]*l,p[1]+d[1]*l]};
+const pt=p=>p[0].toFixed(1)+','+p[1].toFixed(1);
+function ik(S,W,l1,l2,e){
+  let dx=W[0]-S[0],dy=W[1]-S[1],d=Math.hypot(dx,dy)||.001;
+  const mx=l1+l2-.6;
+  if(d>mx){W=[S[0]+dx/d*mx,S[1]+dy/d*mx];dx=W[0]-S[0];dy=W[1]-S[1];d=mx}
+  const a=(d*d+l1*l1-l2*l2)/(2*d), h=Math.sqrt(Math.max(l1*l1-a*a,0));
+  const bx=S[0]+dx/d*a, by=S[1]+dy/d*a;
+  return [[bx+e*h*(-dy/d),by+e*h*(dx/d)],W];
+}
+const BASE={x:120,y:88,t:180,hd:null,a:0,b:0,u:0,f:0,ft:90,fl:11,e:1,ke:-1};
+function joints(p){
+  let S,H;
+  if(p.s){S=p.s;const d=dir(p.t);H=[S[0]-T*d[0],S[1]-T*d[1]]}
+  else{H=[p.x,p.y];S=add(H,p.t,T)}
+  const head=add(S,p.hd==null?p.t:p.hd,14);
+  let wt=p.w;
+  if(!wt&&p.ws)wt=[S[0]+p.ws[0],S[1]+p.ws[1]];
+  if(!wt&&p.wh)wt=[H[0]+p.wh[0],H[1]+p.wh[1]];
+  let E,W;
+  if(wt){[E,W]=ik(S,wt,U,F,p.e)}else{E=add(S,p.u,U);W=add(E,p.f,F)}
+  let K,A;
+  if(p.ak){[K,A]=ik(H,p.ak,TH,SH,p.ke)}else{K=add(H,p.a,TH);A=add(K,p.b,SH)}
+  const toe=add(A,p.ft,p.fl);
+  return {S,H,head,E,W,K,A,toe};
+}
+const ease=t=>.5-.5*Math.cos(Math.PI*t);
+function mix(A,B,t){
+  const o={};
+  for(const k in A){
+    const a=A[k],b=B[k];
+    if(b===undefined||b===null||a===null){o[k]=a;continue}
+    if(Array.isArray(a))o[k]=a.map((v,i)=>v+(b[i]-v)*t);
+    else if(typeof a==='number')o[k]=a+(b-a)*t;
+    else o[k]=a;
+  }
+  for(const k in B)if(!(k in o))o[k]=B[k];
+  return o;
+}
+
+/* --- escenografía --- */
+const ln=(x1,y1,x2,y2,w=3,c='sc')=>`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`;
+const ci=(x,y,r,c='sc',w=3)=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}" stroke-width="${w}"/>`;
+const fb=(x1,x2,y)=>ln(x1,y,x2,y,7)+ln(x1+10,y+3,x1+10,150)+ln(x2-10,y+3,x2-10,150);
+const back=(hx,hy,t,len,off=7)=>{const d=dir(t),n=dir(t+90);return ln(hx-d[0]*8+n[0]*off,hy-d[1]*8+n[1]*off,hx+d[0]*len+n[0]*off,hy+d[1]*len+n[1]*off,7)};
+const mat=()=>ln(44,149,226,149,6);
+
+const H1=[{k:'H',at:'w'}];
+
+/* --- plantillas de movimiento (A = inicio, B = final) --- */
+const TP={
+bench:{base:{x:125,y:111,t:-90,hd:-90,ak:[160,150]},A:{w:[89,68]},B:{w:[95,98]},sc:fb(58,150,118),eq:H1,h:'bb'},
+incline:{base:{x:125,y:118,t:215,hd:215,ak:[160,150]},A:{w:[107,46]},B:{w:[110,79]},sc:ln(106,125,148,125,7)+ln(128,128,128,150)+back(125,118,215,64),eq:H1,h:'bb'},
+fly:{base:{x:125,y:111,t:-90,hd:-90,ak:[160,150]},A:{w:[84,143]},B:{w:[90,68]},sc:fb(58,150,118),eq:H1,h:'db'},
+skull:{base:{x:125,y:111,t:-90,hd:-90,ak:[160,150]},A:{u:178,f:178},B:{u:178,f:275},sc:fb(58,150,118),eq:H1,h:'bb'},
+dips:{base:{w:[130,95],e:1},A:{s:[130,49],t:175,a:5,b:-65},B:{s:[128,70],t:170,a:0,b:-80},sc:ln(126,95,178,95,6)+ln(178,95,178,150,4),eq:[{k:'h',at:'w'}]},
+pullup:{base:{e:1},A:{s:[120,58],t:180,w:[120,12],a:10,b:-60},B:{s:[114,36],t:192,w:[122,12],a:15,b:-60},sc:ln(70,12,170,12,5)+ln(70,12,70,150)+ln(170,12,170,150)},
+bbrow:{base:{x:105,y:92,t:125,hd:150,ak:[113,150],e:1},A:{w:[137,115]},B:{w:[128,100]},eq:H1,h:'bb'},
+navrow:{base:{x:108,y:90,t:133,hd:158,ak:[114,150],e:1},A:{w:[138,112]},B:{w:[122,92]},eq:H1,h:'bb'},
+pulldown:{base:{x:105,y:120,t:192,hd:190,ak:[148,150],e:1},A:{w:[103,38]},B:{w:[112,88]},sc:ln(70,-8,125,-8)+ln(70,-8,70,150)+ci(108,-8,4)+ln(88,127,128,127,7)+ln(108,130,108,150),lines:[{from:'w',to:[108,-8]}],eq:[{k:'h',at:'w'}]},
+srow:{base:{x:85,y:121,ak:[140,132],e:1},A:{t:150,hd:150,w:[148,92]},B:{t:188,hd:188,w:[96,108]},sc:ln(58,127,110,127,7)+ln(84,130,84,150)+ln(148,112,148,150,5)+ln(215,60,215,150)+ci(215,100,5),lines:[{from:'w',to:[215,100]}],eq:[{k:'h',at:'w'}]},
+legraise:{base:{x:140,y:145,t:-90,hd:-90,u:80,f:88},A:{a:180,b:180},B:{a:100,b:100},sc:mat()},
+crunch:{base:{x:140,y:146,ak:[174,150],e:1},A:{t:-90,hd:-90,w:[94,141]},B:{t:-128,hd:-135,w:[100,116]},sc:mat()},
+ccrunch:{base:{x:120,y:114,a:0,b:-90,ft:-90,e:1},A:{t:185,hd:185,ws:[8,-8]},B:{t:110,hd:80,ws:[10,-8]},sc:ln(70,-8,140,-8)+ci(135,-8,4),lines:[{from:'w',to:[135,-8]}],eq:[{k:'h',at:'w'}]},
+ohp:{base:{e:1},A:{w:[134,50]},B:{w:[122,6]},eq:H1,h:'bb'},
+arnold:{base:{e:1},A:{w:[131,49]},B:{w:[122,6]},eq:H1,h:'db'},
+lateral:{view:'front',A:{r:8},B:{r:88},h:'db'},
+latcab:{view:'front',one:true,A:{r:8},B:{r:88},h:'db',lines:[{from:'w',to:[62,148]}]},
+rfly:{view:'front',bend:true,A:{r:6},B:{r:88},h:'db'},
+curl:{base:{},A:{u:8,f:8},B:{u:8,f:148},eq:H1,h:'bb'},
+icurl:{base:{x:110,y:112,t:210,hd:210,ak:[150,150]},A:{u:0,f:0},B:{u:6,f:150},sc:ln(94,119,134,119,7)+ln(114,122,114,150)+back(110,112,210,60),eq:H1,h:'db'},
+ccurl:{base:{x:110,y:112,t:150,hd:160,ak:[152,150]},A:{u:10,f:5},B:{u:10,f:165},sc:ln(90,119,140,119,7)+ln(115,122,115,150),eq:H1,h:'db'},
+pushdown:{base:{t:178,u:8},A:{f:165},B:{f:8},sc:ln(70,-8,140,-8)+ci(128,-8,4)+ln(70,-8,70,150),lines:[{from:'w',to:[128,-8]}],eq:[{k:'h',at:'w'}]},
+ohext:{base:{hd:205},A:{u:158,f:340},B:{u:158,f:176},eq:H1,h:'db'},
+squat:{base:{ak:[120,150],e:-1},A:{x:120,y:88,t:180,hd:180,ws:[-2,-4]},B:{x:96,y:122,t:150,hd:165,ws:[-2,-4]},eq:H1,h:'bb'},
+fsquat:{base:{ak:[120,150],e:1},A:{x:120,y:88,t:180,hd:180,ws:[6,-5]},B:{x:96,y:122,t:150,hd:165,ws:[6,-5]},eq:H1,h:'bb'},
+lpress:{base:{x:95,y:118,t:225,hd:225,wh:[-4,-9],e:1},A:{ak:[122.6,94.9]},B:{ak:[141,79.4]},sc:back(95,118,225,50)+ln(84,126,110,126,7)+ln(98,134,168,80,3),eq:[{k:'sled',at:'a'}]},
+lext:{base:{x:95,y:118,t:190,hd:190,a:88,wh:[12,6],e:1},A:{b:8},B:{b:88},sc:back(95,118,190,46)+ln(78,125,118,125,7)+ln(98,128,98,150),eq:[{k:'pad',at:'a'}]},
+rdl:{base:{ak:[118,150],e:1},A:{x:120,y:88,t:180,hd:180,u:0,f:0},B:{x:96,y:92,t:120,hd:135,u:0,f:0},eq:H1,h:'bb'},
+lcurl:{base:{x:120,y:112,t:-90,hd:-90,a:90,w:[75,128],e:1},A:{b:90},B:{b:165},sc:fb(60,152,119)+ln(152,119,152,150,3),lines:[{from:'a',to:[152,119]}],eq:[{k:'pad',at:'a'}]},
+thrust:{base:{s:[78,108],ak:[138,150],hd:-110,wh:[2,-9],e:1},A:{t:-140},B:{t:-90},sc:ln(28,114,88,114,7)+ln(46,117,46,150),eq:H1,h:'bb'},
+calf:{base:{ws:[-2,-4],e:-1},A:{y:88,fl:12,ft:90},B:{y:76,fl:15.6,ft:50},eq:H1,h:'bb'},
+calfs:{base:{x:100,y:113,t:190,hd:190,b:0,wh:[16,-8],e:1},A:{a:88,ft:90,fl:12},B:{a:110,ft:49,fl:18.4},sc:ln(90,120,112,120,7)+ln(100,123,100,150)+ln(138,144,172,144,6),eq:[{k:'bb',at:'k',dy:-9}]},
+cross:{base:{},A:{t:170,u:-130,f:-125},B:{t:160,u:55,f:75},sc:ln(62,-6,62,150)+ci(62,-6,4),lines:[{from:'w',to:[62,-6]}],eq:[{k:'h',at:'w'}]},
+dbrow:{base:{x:100,y:100,t:100,hd:110,ak:[112,150],e:1},A:{w:[139,138]},B:{w:[125,100]},sc:ln(56,118,122,118,7)+ln(66,121,66,150)+ln(112,121,112,150)+ln(137.4,93.4,140,113,4,'sc')+ln(100,100,100,114,4)+ln(100,114,74,116,4),eq:H1,h:'db'},
+pullover:{base:{},A:{t:176,u:150,f:150},B:{t:162,u:15,f:15},sc:ln(70,-8,152,-8)+ci(150,-8,4)+ln(70,-8,70,150),lines:[{from:'w',to:[150,-8]}],eq:[{k:'h',at:'w'}]},
+backext:{base:{x:115,y:95,a:-45,b:-45,ft:-45,fl:9,ws:[6,4],e:1},A:{t:45,hd:45},B:{t:135,hd:135},sc:ln(126,88,90,124,8)+ln(108,108,108,150)},
+pushup:{base:{t:255,ak:[190,148],e:1},A:{s:[98,113],w:[94,148]},B:{s:[98,99],w:[94,148]},sc:mat()},
+plank:{base:{t:255,ak:[190,148],e:1},A:{s:[98,99],w:[94,148]},B:{s:[98,99],w:[94,148]},sc:mat()}
+};
+TP.bwsquat={base:Object.assign({},TP.squat.base),A:Object.assign({},TP.squat.A),B:Object.assign({},TP.squat.B),sc:TP.squat.sc};
+
+function pose(tp,w){return Object.assign({},BASE,tp.base||{},tp[w])}
+
+/* --- dibujo de una postura --- */
+function refPt(j,r){return {w:j.W,k:j.K,a:j.A,hip:j.H,s:j.S,h:j.head}[r]}
+function eqMarkup(j,tp,ex){
+  let s='';
+  for(const q of tp.eq||[]){
+    const k=q.k==='H'?(ex.h||tp.h||'bb'):q.k;
+    const P=refPt(j,q.at),x=P[0]+(q.dx||0),y=P[1]+(q.dy||0);
+    if(k==='bb'||k==='ez'){const r=k==='ez'?7:9;s+=`<circle class="eqf" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/><circle class="hub" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.6"/>`}
+    else if(k==='db')s+=`<circle class="eqf" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.8"/>`;
+    else if(k==='h')s+=`<circle class="eqf" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.8"/>`;
+    else if(k==='pad')s+=`<circle class="eqf" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5"/>`;
+    else if(k==='sled'){
+      const c=[x+6*.766,y-6*.643],n=[.643,.766];
+      s+=`<line class="eqs" stroke-width="7" x1="${(c[0]-24*n[0]).toFixed(1)}" y1="${(c[1]-24*n[1]).toFixed(1)}" x2="${(c[0]+24*n[0]).toFixed(1)}" y2="${(c[1]+24*n[1]).toFixed(1)}"/>`;
+    }
+  }
+  return s;
+}
+function sideMarkup(tp,ex,p){
+  const j=joints(p);let s='';
+  for(const l of ex.lines||tp.lines||[]){
+    const P=refPt(j,l.from);
+    s+=`<line class="cab" x1="${P[0].toFixed(1)}" y1="${P[1].toFixed(1)}" x2="${l.to[0]}" y2="${l.to[1]}"/>`;
+  }
+  s+=`<polyline class="lim" points="${pt(j.S)} ${pt(j.H)}"/>`;
+  s+=`<polyline class="lim" points="${pt(j.H)} ${pt(j.K)} ${pt(j.A)} ${pt(j.toe)}"/>`;
+  s+=`<polyline class="lim" points="${pt(j.S)} ${pt(j.E)} ${pt(j.W)}"/>`;
+  s+=`<circle class="hd" cx="${j.head[0].toFixed(1)}" cy="${j.head[1].toFixed(1)}" r="8"/>`;
+  s+=eqMarkup(j,tp,ex);
+  return s;
+}
+function frontMarkup(tp,ex,p){
+  const sy=tp.bend?76:52, hy=tp.bend?64:36, hipY=92;
+  const r=rad(p.r), r2=rad(Math.max(p.r-14,0));
+  const arm=(sx,sg,rr,rr2)=>{const E=[sx+sg*U*Math.sin(rr),sy+U*Math.cos(rr)];const W=[E[0]+sg*F*Math.sin(rr2),E[1]+F*Math.cos(rr2)];return [[sx,sy],E,W]};
+  const R=arm(134,1,r,r2);
+  const L=tp.one?arm(106,-1,rad(8),0):arm(106,-1,r,r2);
+  let s='';
+  for(const l of ex.lines||tp.lines||[])s+=`<line class="cab" x1="${R[2][0].toFixed(1)}" y1="${R[2][1].toFixed(1)}" x2="${l.to[0]}" y2="${l.to[1]}"/>`;
+  s+=`<polyline class="lim" points="120,${sy} 120,${hipY}"/>`;
+  s+=`<polyline class="lim" points="106,${sy} 134,${sy}"/>`;
+  s+=`<polyline class="lim" points="114,${hipY} 112,120 112,150 104,150"/>`;
+  s+=`<polyline class="lim" points="126,${hipY} 128,120 128,150 136,150"/>`;
+  for(const a of [R,L])s+=`<polyline class="lim" points="${a.map(pt).join(' ')}"/>`;
+  s+=`<circle class="hd" cx="120" cy="${hy}" r="8"/>`;
+  const dbs=tp.one?[R]:[R,L];
+  for(const a of dbs){const w=a[2];s+=`<line class="eqs" stroke-width="7" x1="${(w[0]-6).toFixed(1)}" y1="${w[1].toFixed(1)}" x2="${(w[0]+6).toFixed(1)}" y2="${w[1].toFixed(1)}"/>`}
+  return s;
+}
+function drawPose(tp,ex,p){return tp.view==='front'?frontMarkup(tp,ex,p):sideMarkup(tp,ex,p)}
+function poseAt(tp,t){
+  const A=tp.view==='front'?Object.assign({},tp.A):pose(tp,'A');
+  const B=tp.view==='front'?Object.assign({},tp.B):pose(tp,'B');
+  return mix(A,B,t);
+}
+function figHTML(tp,ex,still){
+  const A=tp.view==='front'?tp.A:pose(tp,'A'),B=tp.view==='front'?tp.B:pose(tp,'B');
+  return `<svg class="fig${still?' still':''}" viewBox="0 -14 240 179" role="img" aria-label="Ilustración de ${ex.n}"><line class="fl" x1="8" y1="150" x2="232" y2="150"/><g>${tp.sc||''}</g><g class="gh">${drawPose(tp,ex,A)}</g><g class="gh">${drawPose(tp,ex,B)}</g><g class="live"></g></svg>`;
+}
+const CYC=3.6;
+function prog(sec){
+  const c=sec%CYC;
+  if(c<.4)return 0;
+  if(c<1.8)return ease((c-.4)/1.4);
+  if(c<2.2)return 1;
+  return 1-ease((c-2.2)/1.4);
+}
+
+/* =====================================================================
+   RUTINA
+   ===================================================================== */
+const D=[
+ {n:'Domingo',c:'red',tit:'Descanso',rest:true,g:[
+   {g:'Recuperación',ex:[
+     {n:'Caminar suave',s:'20-40 min',tip:'Ritmo tranquilo, sin buscar cansancio. Mejor al aire libre.'},
+     {n:'Movilidad y estiramientos',s:'10-15 min',tip:'Hombros, cadera y espalda baja. Movimientos lentos, sin dolor.'},
+     {n:'Recuperación',s:'Todo el día',tip:'Duerme bien, hidrátate y come suficiente proteína. Nada de pesas hoy.'}]}]},
+ {n:'Lunes',c:'green',tit:'Pecho + Espalda',g:[
+   {g:'Pecho',ex:[
+     {n:'Press de banca con barra',s:'4 × 8-10',f:'bench',tip:'Baja la barra al pecho con control y empuja sin despegar la espalda del banco.'},
+     {n:'Press inclinado con mancuernas',s:'4 × 8-12',f:'incline',h:'db',tip:'Banco a 30°. Sube las mancuernas sobre el pecho alto sin chocarlas.'},
+     {n:'Aperturas con mancuernas',s:'3 × 10-12',f:'fly',tip:'Codos ligeramente flexionados. Abre hasta sentir el estiramiento y cierra como un abrazo.'},
+     {n:'Fondos en paralelas',s:'3 × 8-12',f:'dips',tip:'Inclina el torso al frente y baja hasta que los codos formen 90°.'}]},
+   {g:'Espalda',ex:[
+     {n:'Dominadas',s:'4 × 6-10',f:'pullup',tip:'Agarre un poco más ancho que los hombros. Sube el pecho hacia la barra.'},
+     {n:'Remo con barra',s:'4 × 8-10',f:'bbrow',tip:'Torso a 45° y espalda recta. Lleva la barra hacia el abdomen.'},
+     {n:'Jalón al pecho',s:'3 × 10-12',f:'pulldown',tip:'Baja la barra hasta la clavícula llevando los codos hacia abajo.'},
+     {n:'Remo sentado en polea',s:'3 × 10-12',f:'srow',tip:'Pecho arriba. Junta las escápulas al llevar el agarre al abdomen.'}]},
+   {g:'Abdomen',ex:[
+     {n:'Elevaciones de piernas',s:'3 × 15-20',f:'legraise',tip:'Espalda baja pegada al suelo. Sube las piernas sin balanceo.'},
+     {n:'Crunch',s:'3 × 15-20',f:'crunch',tip:'Despega solo los hombros del suelo y aprieta el abdomen arriba.'}]}]},
+ {n:'Martes',c:'blue',tit:'Hombros + Bíceps + Tríceps',g:[
+   {g:'Hombros',ex:[
+     {n:'Press militar',s:'4 × 8-10',f:'ohp',tip:'De pie con glúteos firmes. Empuja la barra sobre la cabeza sin arquear la espalda.'},
+     {n:'Elevaciones laterales',s:'4 × 10-15',f:'lateral',tip:'Sube los brazos hasta la altura de los hombros, sin balancear el cuerpo.'},
+     {n:'Pájaros / reverse fly',s:'3 × 12-15',f:'rfly',tip:'Torso inclinado. Abre los brazos a los lados apretando la espalda alta.'},
+     {n:'Press Arnold',s:'3 × 8-12',f:'arnold',tip:'Empieza con las palmas hacia ti y gíralas al subir hasta mirar al frente.'}]},
+   {g:'Bíceps',ex:[
+     {n:'Curl con barra',s:'4 × 8-10',f:'curl',tip:'Codos pegados al cuerpo. Sube sin balancear la espalda.'},
+     {n:'Curl inclinado con mancuernas',s:'3 × 10-12',f:'icurl',tip:'Banco inclinado, brazos colgando detrás del torso. Sube lento y controla la bajada.'},
+     {n:'Curl de concentración',s:'3 × 10-12',f:'ccurl',tip:'Codo apoyado en la cara interna del muslo. Sube y aprieta arriba.'}]},
+   {g:'Tríceps',ex:[
+     {n:'Press cerrado',s:'3 × 8-10',f:'bench',tip:'Agarre a la anchura de los hombros y codos cerca del cuerpo.'},
+     {n:'Extensión de tríceps en polea',s:'3 × 10-12',f:'pushdown',tip:'Codos fijos a los costados. Estira los brazos hacia abajo.'},
+     {n:'Extensión por encima de la cabeza',s:'3 × 10-12',f:'ohext',tip:'Codos hacia arriba y cerca de la cabeza. Baja detrás y extiende.'}]}]},
+ {n:'Miércoles',c:'yellow',tit:'Piernas + Lumbar',g:[
+   {g:'Cuádriceps',ex:[
+     {n:'Sentadilla con barra',s:'4 × 6-10',f:'squat',tip:'Pies a la anchura de los hombros. Baja con la espalda recta hasta paralelo o más.'},
+     {n:'Prensa inclinada',s:'4 × 10-12',f:'lpress',tip:'Espalda pegada al respaldo. Empuja con los talones sin bloquear las rodillas.'},
+     {n:'Extensión de cuádriceps',s:'3 × 12-15',f:'lext',tip:'Estira las piernas hasta arriba y baja lento.'}]},
+   {g:'Femoral y glúteos',ex:[
+     {n:'Peso muerto rumano',s:'4 × 8-10',f:'rdl',tip:'Lleva la cadera atrás, rodillas suaves y la barra pegada a las piernas.'},
+     {n:'Curl femoral',s:'3 × 10-15',f:'lcurl',tip:'Sube los talones hacia los glúteos sin levantar la cadera.'},
+     {n:'Hip thrust',s:'3 × 8-12',f:'thrust',tip:'Empuja con los talones y aprieta glúteos arriba, con el mentón hacia el pecho.'}]},
+   {g:'Pantorrillas',ex:[
+     {n:'Elevación de talones de pie',s:'4 × 12-20',f:'calf',tip:'Sube lo más alto posible y baja hasta sentir el estiramiento.'},
+     {n:'Elevación de talones sentado',s:'3 × 15-20',f:'calfs',tip:'Movimiento lento con una pausa de un segundo arriba.'}]},
+   {g:'Abdomen',ex:[
+     {n:'Crunch en máquina',s:'3 × 15-20',f:'crunch',tip:'Contrae el abdomen para curvar el torso; no tires con los brazos.'}]}]},
+ {n:'Jueves',c:'green',tit:'Pecho + Espalda',g:[
+   {g:'Pecho',ex:[
+     {n:'Press inclinado con barra',s:'4 × 8-10',f:'incline',tip:'Banco a 30°. Baja la barra a la parte alta del pecho.'},
+     {n:'Press plano con mancuernas',s:'4 × 8-12',f:'bench',h:'db',tip:'Baja hasta sentir el estiramiento en el pecho y sube juntando las mancuernas.'},
+     {n:'Cruce de poleas',s:'3 × 10-15',f:'cross',tip:'Ligera inclinación al frente. Junta las manos delante del pecho y aprieta.'},
+     {n:'Fondos',s:'3 × 8-12',f:'dips',tip:'Inclina el torso al frente y baja hasta que los codos formen 90°.'}]},
+   {g:'Espalda',ex:[
+     {n:'Dominadas o jalón al pecho',s:'4 × 8-12',f:'pullup',tip:'Si no llegas a las repeticiones, cambia a jalón al pecho.'},
+     {n:'Remo con barra al ombligo',s:'4 × 8-12',f:'navrow',tip:'Torso inclinado y espalda recta. Lleva la barra hasta el ombligo con los codos pegados al cuerpo.'},
+     {n:'Remo en máquina',s:'3 × 10-12',f:'srow',tip:'Pecho apoyado. Lleva los codos atrás y aprieta la espalda.'},
+     {n:'Pullover en polea',s:'3 × 12-15',f:'pullover',tip:'Brazos casi rectos. Baja el agarre hasta los muslos con el dorsal.'}]},
+   {g:'Abdomen',ex:[
+     {n:'Elevaciones de piernas',s:'3 × 15-20',f:'legraise',tip:'Espalda baja pegada al suelo. Sube las piernas sin balanceo.'},
+     {n:'Crunch',s:'3 × 15-20',f:'crunch',tip:'Despega solo los hombros del suelo y aprieta el abdomen arriba.'}]}]},
+ {n:'Viernes',c:'blue',tit:'Hombros + Bíceps + Tríceps',g:[
+   {g:'Hombros',ex:[
+     {n:'Press Arnold',s:'4 × 8-12',f:'arnold',tip:'Empieza con las palmas hacia ti y gíralas al subir hasta mirar al frente.'},
+     {n:'Elevaciones laterales',s:'4 × 12-15',f:'lateral',tip:'Sube los brazos hasta la altura de los hombros, sin balancear el cuerpo.'},
+     {n:'Reverse fly',s:'3 × 12-15',f:'rfly',tip:'Torso inclinado. Abre los brazos a los lados apretando la espalda alta.'},
+     {n:'Elevaciones laterales en polea',s:'3 × 12-15',f:'latcab',tip:'Polea baja del lado contrario. Sube el brazo hasta la altura del hombro.'}]},
+   {g:'Bíceps',ex:[
+     {n:'Curl con barra EZ',s:'4 × 8-10',f:'curl',h:'ez',tip:'Codos pegados al cuerpo. Sube sin balancear la espalda.'},
+     {n:'Curl martillo',s:'3 × 10-12',f:'curl',h:'db',tip:'Palmas enfrentadas, agarre neutro. Sube sin mover el codo.'},
+     {n:'Curl en polea',s:'3 × 10-15',f:'curl',h:'h',lines:[{from:'w',to:[172,148]}],tip:'Polea baja. Mantén la tensión constante durante todo el recorrido.'}]},
+   {g:'Tríceps',ex:[
+     {n:'Press francés',s:'3 × 8-12',f:'skull',h:'ez',tip:'Codos apuntando al techo. Baja la barra hacia la frente y extiende.'},
+     {n:'Jalón de tríceps con cuerda',s:'3 × 10-15',f:'pushdown',tip:'Codos fijos. Al final separa la cuerda y aprieta el tríceps.'},
+     {n:'Extensión unilateral en polea',s:'3 × 10-15',f:'pushdown',tip:'Un brazo a la vez, codo fijo al costado. Estira por completo.'}]}]},
+ {n:'Sábado',c:'yellow',tit:'Piernas + Lumbar',g:[
+   {g:'Cuádriceps',ex:[
+     {n:'Sentadilla frontal',s:'4 × 8-10',f:'fsquat',tip:'Barra sobre los hombros al frente, codos arriba y torso erguido.'},
+     {n:'Prensa',s:'4 × 10-12',f:'lpress',tip:'Espalda pegada al respaldo. Empuja con los talones sin bloquear las rodillas.'},
+     {n:'Extensión de cuádriceps',s:'3 × 12-15',f:'lext',tip:'Estira las piernas hasta arriba y baja lento.'}]},
+   {g:'Femoral y glúteos',ex:[
+     {n:'Peso muerto rumano',s:'3 × 8-10',f:'rdl',tip:'Lleva la cadera atrás, rodillas suaves y la barra pegada a las piernas.'},
+     {n:'Curl femoral',s:'4 × 10-15',f:'lcurl',tip:'Sube los talones hacia los glúteos sin levantar la cadera.'},
+     {n:'Hip thrust',s:'3 × 8-12',f:'thrust',tip:'Empuja con los talones y aprieta glúteos arriba, con el mentón hacia el pecho.'}]},
+   {g:'Pantorrillas',ex:[
+     {n:'Elevación de talones de pie',s:'4 × 12-20',f:'calf',tip:'Sube lo más alto posible y baja hasta sentir el estiramiento.'},
+     {n:'Elevación de talones sentado',s:'3 × 15-20',f:'calfs',tip:'Movimiento lento con una pausa de un segundo arriba.'}]},
+   {g:'Lumbar',ex:[
+     {n:'Extensiones lumbares',s:'3 × 12-15',f:'backext',tip:'Sube hasta alinear el cuerpo. No te pases de la línea recta.'}]},
+   {g:'Abdomen',ex:[
+     {n:'Crunch en polea',s:'3 × 12-20',f:'ccrunch',tip:'Arrodillado, curva el torso llevando los codos hacia las rodillas.'}]}]}
+];
+D.forEach((d,i)=>{d.items=[];d.g.forEach(g=>g.ex.forEach(x=>{x.id=i+'-'+d.items.length;d.items.push(x)}))});
+
+/* =====================================================================
+   ESTADO
+   ===================================================================== */
+const DOWN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+const MES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const INI=['L','M','X','J','V','S','D'];
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const WARN='<svg class="pen-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 2 20h20L12 3.5Z"/><path d="M12 10v4.2M12 17.3v.1"/></svg>';
+const FLAME='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2c.3 3-1.8 4.2-3.2 6-1.6 2-2.3 3.9-2.3 5.8A5.5 5.5 0 0 0 12 19.3a5.5 5.5 0 0 0 5.5-5.5c0-1.8-.7-3-1.7-4.3-.2 1.6-1 2.4-1.8 2.8.4-2.7-.3-5.2-2-8.3Z"/></svg>';
+const STORE='rutina-arnold-v1';
+let store={days:{}};
+try{const r=localStorage.getItem(STORE);if(r){const o=JSON.parse(r);if(o&&o.days)store=o}}catch(e){}
+store.penalties=store.penalties||{};
+if(typeof store.bestStreak!=='number')store.bestStreak=0;
+if(typeof store.lastStreakRecord!=='number')store.lastStreakRecord=0;
+function save(){try{localStorage.setItem(STORE,JSON.stringify(store))}catch(e){}}
+const today=sod(new Date());
+let sel=new Date(today),view='hoy',calY=today.getFullYear(),calM=today.getMonth(),openId=null;
+const still=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function doneList(k){return store.days[k]||[]}
+function status(d){
+  const day=D[d.getDay()],dn=doneList(key(d)).filter(id=>day.items.some(x=>x.id===id)).length;
+  return {n:dn,total:day.items.length,done:dn===day.items.length};
+}
+function toggle(k,id){
+  const a=(store.days[k]||[]).slice(),i=a.indexOf(id);
+  if(i>=0)a.splice(i,1);else a.push(id);
+  if(a.length)store.days[k]=a;else delete store.days[k];
+  save();
+}
+function togglePen(k,id){
+  const p=store.penalties[k];if(!p)return;
+  const i=p.done.indexOf(id);
+  if(i>=0)p.done.splice(i,1);else p.done.push(id);
+  save();
+}
+function findEx(id){
+  const day=D[sel.getDay()],x=day.items.find(e=>e.id===id);
+  if(x)return x;
+  const p=store.penalties[key(sel)];
+  return p?p.items.find(e=>e.id===id):null;
+}
+/* --- racha: días seguidos con la rutina completa (domingo no la rompe) --- */
+function streakUpTo(end,lenientFirst){
+  let n=0,d=new Date(end);
+  for(let i=0;i<500;i++){
+    if(d.getDay()!==0){
+      if(status(d).done)n++;
+      else if(lenientFirst&&i===0){/* hoy en curso: no rompe la racha todavía */}
+      else break;
+    }
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+const streak=()=>streakUpTo(today,true);
+function updateBestStreak(){
+  const s=streak();
+  if(s>store.bestStreak){store.bestStreak=s;save()}
+}
+/* --- castigo por racha rota: se calcula una vez por día, no se repite --- */
+function makePenalty(lost){
+  const sq=Math.min(15+lost*2,50),pu=Math.min(8+Math.round(lost*.8),25),pl=Math.min(20+lost*4,90);
+  return {lost,done:[],items:[
+    {id:'pen-sq',n:'Sentadillas',s:sq+' reps',f:'bwsquat',tip:'Baja hasta que los muslos queden paralelos al suelo y sube con control.'},
+    {id:'pen-pu',n:'Flexiones',s:pu+' reps',f:'pushup',tip:'Cuerpo recto de cabeza a talones. Baja el pecho cerca del suelo.'},
+    {id:'pen-pl',n:'Plancha',s:pl+' seg',f:'plank',tip:'Abdomen apretado y cadera alineada, sin hundir la espalda baja.'}
+  ]};
+}
+function checkStreakBreak(){
+  const y=new Date(today);y.setDate(y.getDate()-1);
+  const yKey=key(y);
+  if(store.lastEvalKey===undefined){store.lastEvalKey=yKey;save();return}
+  if(store.lastEvalKey===yKey)return;
+  const prior=store.lastStreakRecord||0, nowStreak=streakUpTo(y,false);
+  if(prior>=1&&nowStreak===0&&!store.penalties[key(today)]){
+    store.penalties[key(today)]=makePenalty(prior);
+  }
+  store.lastStreakRecord=nowStreak;
+  store.lastEvalKey=yKey;
+  save();
+}
+/* --- stickers por mejor racha alcanzada --- */
+const MILESTONES=[
+  {n:3,id:'spark',name:'Primer Pump'},
+  {n:7,id:'shield',name:'Semana de Hierro'},
+  {n:14,id:'mountain',name:'Doble Semana'},
+  {n:21,id:'sun',name:'Hábito de Acero'},
+  {n:30,id:'medal',name:'Mes de Campeón'},
+  {n:45,id:'bolt',name:'Imparable'},
+  {n:60,id:'gem',name:'Titanio'},
+  {n:100,id:'crown',name:'Leyenda'}
+];
+function stickerSVG(id){
+  const a='viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
+  const S={
+    spark:'<path d="M24 14c1 5-2 7-4 9.5-2 2.5-3 4.5-3 6.8a7 7 0 0 0 14 0c0-2-.8-3.5-2-5-.2 2-1.1 2.8-2 3.2.5-3.2-.4-6.2-3-14.5Z" fill="currentColor" stroke="none"/><circle cx="24" cy="24" r="19"/>',
+    shield:'<path d="M24 6 9 11v11c0 10 6.5 16.5 15 20 8.5-3.5 15-10 15-20V11Z"/><path d="M24 17l2.6 5.4 5.9.6-4.4 4 1.3 5.8L24 29.8l-5.4 3-1.3-5.8-4.4-4 5.9-.6Z" fill="currentColor" stroke="none"/>',
+    mountain:'<path d="M5 36 16 18l6 9 4-5 11 14Z"/><path d="M27 15l3-5 3 5-3 2Z" fill="currentColor" stroke="none"/><path d="M5 36h38"/>',
+    sun:'<circle cx="24" cy="24" r="9"/><path d="M24 4v6M24 38v6M44 24h-6M10 24H4M37.6 10.4l-4.2 4.2M14.6 33.4l-4.2 4.2M37.6 37.6l-4.2-4.2M14.6 14.6l-4.2-4.2"/>',
+    medal:'<path d="M16 6h16l-6 14h-4Z"/><circle cx="24" cy="30" r="12"/><circle cx="24" cy="30" r="5" fill="currentColor" stroke="none"/>',
+    bolt:'<circle cx="24" cy="24" r="19"/><path d="M26 12 15 27h8l-3 9 12-16h-8Z" fill="currentColor" stroke="none"/>',
+    gem:'<path d="M13 10h22l7 10-18 18L4 20Z"/><path d="M4 20h36M18 10 13 20l11 18 11-18-5-10M13 20h22"/>',
+    crown:'<path d="M8 34 5 15l9 7 10-13 10 13 9-7-3 19Z"/><circle cx="24" cy="12" r="2.4" fill="currentColor" stroke="none"/><path d="M8 34h32"/>'
+  };
+  return `<svg ${a}>${S[id]||''}</svg>`;
+}
+
+/* =====================================================================
+   PANTALLA: RUTINA
+   ===================================================================== */
+const app=document.getElementById('app');
+let live=null;   // figura animada activa
+
+function mountFig(li){
+  const box=li.querySelector('.figwrap');
+  const ex=findEx(li.dataset.id);
+  if(!ex||!ex.f){live=null;return}
+  const tp=TP[ex.f];
+  box.innerHTML=figHTML(tp,ex,still);
+  live={g:box.querySelector('.live'),tp,ex};
+  paint(still?1:0);
+}
+function paint(p){
+  if(!live)return;
+  live.g.innerHTML=drawPose(live.tp,live.ex,poseAt(live.tp,p));
+}
+function loop(ts){
+  if(live&&!still)paint(prog(ts/1000));
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function weekStrip(){
+  const mon=new Date(sel);mon.setDate(sel.getDate()-((sel.getDay()+6)%7));
+  let h='<div class="week" role="group" aria-label="Semana">';
+  for(let i=0;i<7;i++){
+    const d=new Date(mon);d.setDate(mon.getDate()+i);
+    const st=status(d),dw=d.getDay(),cls=D[dw].c;
+    const c=['wk','d-'+cls];
+    if(st.done)c.push('ok');else if(st.n>0)c.push('part');
+    if(key(d)===key(sel))c.push('sel');
+    if(key(d)===key(today))c.push('today');
+    h+=`<button class="${c.join(' ')}" data-date="${key(d)}" aria-label="${DOWN[dw]} ${d.getDate()}${st.done?', terminado':''}"><span class="l">${INI[i]}</span><span class="n">${d.getDate()}</span><span class="m">${CHECK}</span></button>`;
+  }
+  return h+'</div>';
+}
+function exItemHTML(x,done,future){
+  let bold=x.s;
+  if(x.s.includes(' × '))bold=x.s.replace(' × ',' series de ')+' repeticiones';
+  else if(x.s.endsWith(' reps'))bold=x.s.slice(0,-5)+' repeticiones';
+  else if(x.s.endsWith(' seg'))bold=x.s.slice(0,-4)+' segundos';
+  return `<li class="ex${done?' done':''}" data-id="${x.id}">
+    <div class="row">
+      <button class="tick" data-tick="${x.id}" aria-pressed="${done}" aria-label="Marcar ${x.n} como terminado"${future?' disabled':''}><span>${CHECK}</span></button>
+      ${x.f?`<button class="info" data-open="${x.id}" aria-expanded="false"><span class="nm">${x.n}</span><span class="sr">${x.s}</span>${CHEV}</button>`
+           :`<div class="info"><span class="nm">${x.n}<small>${x.tip}</small></span><span class="sr">${x.s}</span></div>`}
+    </div>
+    ${x.f?`<div class="detail" hidden><div class="figwrap"></div><p class="how"><b>${bold}</b>${x.tip}</p></div>`:''}
+  </li>`;
+}
+function renderToday(){
+  live=null;
+  const dw=sel.getDay(),day=D[dw],k=key(sel),future=sel>today;
+  const st=status(sel),dl=doneList(k),n=streakUpTo(sel,key(sel)===key(today));
+  const pen=store.penalties[k];
+  let h=weekStrip();
+  h+=`<section class="hero d-${day.c}${st.done?' complete':''}" id="hero">
+    <p class="date">${DOWN[dw]} ${sel.getDate()} de ${MES[sel.getMonth()]}${key(sel)===key(today)?' (hoy)':''}</p>
+    <h1>${day.n}</h1><p class="sub">${day.tit}</p>
+    <div class="streak-pill" aria-label="Racha">${FLAME}<span>${n} ${n===1?'día':'días'} de racha</span></div>
+    <div class="prog"><div class="cnt"><span id="cn">${st.n}</span><small> / ${st.total}</small></div><div class="bar"><i id="bar" style="width:${st.n/st.total*100}%"></i></div></div>
+    <p class="lbl" id="lbl"></p>
+    <div class="stamp" aria-hidden="true">${CHECK}</div>
+  </section>`;
+  if(future)h+=`<p class="futuro">Este día todavía no llega. Puedes ver la rutina, pero solo se marca a partir de hoy hacia atrás.</p>`;
+  if(pen){
+    h+=`<div class="pen"><div class="pen-head">${WARN}<div><b>Castigo por racha rota</b><span>Perdiste una racha de ${pen.lost} ${pen.lost===1?'día':'días'}. Suma esto hoy.</span></div><span class="pen-cnt">${pen.done.length}/3</span></div>
+    <ul class="list pen-list d-pen">${pen.items.map(x=>exItemHTML(x,pen.done.includes(x.id),false)).join('')}</ul>
+    <p class="pen-done"${pen.done.length===3?'':' hidden'}>Castigo cumplido. Así se responde.</p></div>`;
+  }
+  day.g.forEach(g=>{
+    h+=`<h2 class="grp">${g.g}</h2><ul class="list d-${day.c}">`;
+    g.ex.forEach(x=>{h+=exItemHTML(x,dl.includes(x.id),future)});
+    h+='</ul>';
+  });
+  if(day.rest)h+=`<p class="restnote">Hoy no hay pesas. Marca cada punto cuando lo hagas para cerrar la semana.</p>`;
+  app.innerHTML=h;
+  setLabel(st);
+  fitTitle();
+  if(openId){const li=app.querySelector(`.ex[data-id="${openId}"]`);if(li)openCard(li,true);else openId=null}
+}
+function fitTitle(){
+  const h=app.querySelector('.hero h1');if(!h)return;
+  h.style.fontSize='';
+  let fs=parseFloat(getComputedStyle(h).fontSize),n=0;
+  while(h.scrollWidth>h.clientWidth+1&&fs>28&&n++<40){fs-=3;h.style.fontSize=fs+'px'}
+}
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitTitle());
+window.addEventListener('resize',fitTitle);
+function setLabel(st){
+  const l=document.getElementById('lbl');if(!l)return;
+  l.textContent=st.done?'Rutina terminada. Buen trabajo.':(st.n?`Te faltan ${st.total-st.n}`:'Toca el círculo de cada ejercicio cuando lo termines');
+}
+function openCard(li,noScroll){
+  app.querySelectorAll('.ex.open').forEach(o=>{if(o!==li)closeCard(o)});
+  li.classList.add('open');
+  li.querySelector('.info').setAttribute('aria-expanded','true');
+  li.querySelector('.detail').hidden=false;
+  openId=li.dataset.id;
+  mountFig(li);
+}
+function closeCard(li){
+  li.classList.remove('open');
+  li.querySelector('.info').setAttribute('aria-expanded','false');
+  li.querySelector('.detail').hidden=true;
+  const w=li.querySelector('.figwrap');if(w)w.innerHTML='';
+  if(openId===li.dataset.id){openId=null;live=null}
+}
+function syncToday(){
+  const k=key(sel),st=status(sel),dl=doneList(k),pen=store.penalties[k];
+  app.querySelectorAll('.ex').forEach(li=>{
+    const id=li.dataset.id,isPen=id.indexOf('pen-')===0;
+    const d=isPen?!!(pen&&pen.done.includes(id)):dl.includes(id);
+    li.classList.toggle('done',d);
+    li.querySelector('.tick').setAttribute('aria-pressed',d);
+  });
+  document.getElementById('cn').textContent=st.n;
+  document.getElementById('bar').style.width=(st.n/st.total*100)+'%';
+  document.getElementById('hero').classList.toggle('complete',st.done);
+  setLabel(st);
+  const sp=app.querySelector('.streak-pill span');
+  if(sp){const n=streakUpTo(sel,k===key(today));sp.textContent=`${n} ${n===1?'día':'días'} de racha`}
+  if(pen){
+    const pc=app.querySelector('.pen-cnt');if(pc)pc.textContent=`${pen.done.length}/3`;
+    const pd=app.querySelector('.pen-done');if(pd)pd.hidden=pen.done.length<3;
+  }
+  updateTabDot();
+  const wk=app.querySelector('.week');
+  if(wk){const t=document.createElement('div');t.innerHTML=weekStrip();wk.replaceWith(t.firstChild)}
+}
+
+/* =====================================================================
+   PANTALLA: CALENDARIO
+   ===================================================================== */
+function renderCal(){
+  live=null;
+  const first=new Date(calY,calM,1),lead=(first.getDay()+6)%7,dim=new Date(calY,calM+1,0).getDate();
+  let done=0,plan=0;
+  for(let i=1;i<=dim;i++){
+    const d=new Date(calY,calM,i);
+    if(d.getDay()===0||d>today)continue;
+    plan++;if(status(d).done)done++;
+  }
+  let h=`<div class="cal-head"><h2>${MES[calM]} ${calY}</h2><div class="nav">
+    <button data-nav="-1" aria-label="Mes anterior"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button data-nav="1" aria-label="Mes siguiente"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div></div>`;
+  h+=`<div class="stats"><div class="stat"><b>${done}<span> de ${plan}</span></b><span>rutinas terminadas este mes</span></div><div class="stat"><b>${streak()}</b><span>${streak()===1?'rutina seguida':'rutinas seguidas'}</span></div></div>`;
+  h+='<div class="dows">'+INI.map(l=>`<span>${l}</span>`).join('')+'</div><div class="grid">';
+  for(let i=0;i<lead;i++)h+='<div class="cell blank"></div>';
+  for(let i=1;i<=dim;i++){
+    const d=new Date(calY,calM,i),dw=d.getDay(),day=D[dw],st=status(d);
+    let mk;
+    if(st.done)mk=`<span class="mk ok">${CHECK}</span>`;
+    else if(st.n>0)mk=`<span class="mk part" style="--p:${Math.round(st.n/st.total*100)}"></span>`;
+    else mk=`<span class="mk ${day.rest?'rest':'todo'}"></span>`;
+    const c=['cell','d-'+day.c];
+    if(key(d)===key(today))c.push('today');
+    if(day.rest)c.push('rest');
+    h+=`<button class="${c.join(' ')}" data-date="${key(d)}" aria-label="${DOWN[dw]} ${i}, ${day.tit}${st.done?', terminado':st.n?`, ${st.n} de ${st.total}`:''}"><span class="dn">${i}</span>${mk}</button>`;
+  }
+  h+=`</div><div class="legend">
+    <div><i style="background:var(--green)"></i>Pecho + Espalda</div>
+    <div><i style="background:var(--blue)"></i>Hombros + Bíceps + Tríceps</div>
+    <div><i style="background:var(--yellow)"></i>Piernas + Lumbar</div>
+    <div><i style="background:var(--red)"></i>Descanso</div>
+    <div><i style="background:var(--ink);color:var(--bg);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Rutina terminada</div>
+    <div><i style="background:conic-gradient(var(--ink) 60%,var(--line) 0)"></i>Rutina en progreso</div>
+  </div>`;
+  app.innerHTML=h;
+}
+
+/* =====================================================================
+   PANTALLA: RACHA
+   ===================================================================== */
+function renderStk(){
+  live=null;
+  const cur=streak(),best=store.bestStreak,unlocked=MILESTONES.filter(m=>best>=m.n).length;
+  const todayPen=store.penalties[key(today)];
+  const next=MILESTONES.find(m=>best<m.n);
+  let h=`<div class="stk-hero"><div class="stk-flame">${FLAME}</div><div class="stk-num">${cur}</div><div class="stk-lbl">${cur===1?'día seguido':'días seguidos'}</div>`;
+  if(todayPen&&todayPen.done.length<3)h+=`<p class="stk-warn">Tienes un castigo pendiente de hoy, en la pestaña Rutina.</p>`;
+  h+=`</div><div class="stk-stats"><div class="stat"><b>${best}</b><span>mejor racha</span></div><div class="stat"><b>${unlocked}<span> de ${MILESTONES.length}</span></b><span>stickers</span></div></div>`;
+  if(next){
+    const prev=[...MILESTONES].reverse().find(m=>m.n<=best),base=prev?prev.n:0;
+    const pct=Math.round((best-base)/(next.n-base)*100);
+    h+=`<div class="stk-next"><div class="stk-next-head"><span>Próximo: ${next.name}</span><span>${best}/${next.n}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  }else{
+    h+=`<p class="stk-next-done">Desbloqueaste todos los stickers. Eres de otro planeta.</p>`;
+  }
+  h+=`<h2 class="grp">Stickers</h2><div class="stickers">`;
+  MILESTONES.forEach(m=>{
+    const un=best>=m.n;
+    h+=`<div class="stk-card${un?' un':''}"><div class="stk-ic">${stickerSVG(m.id)}</div><b>${m.name}</b><span>${m.n} días</span></div>`;
+  });
+  h+='</div>';
+  app.innerHTML=h;
+}
+
+/* =====================================================================
+   NAVEGACIÓN Y EVENTOS
+   ===================================================================== */
+function updateTabDot(){
+  const pen=store.penalties[key(today)],pend=pen&&pen.done.length<3;
+  const btn=document.getElementById('tabHoy');let dot=btn.querySelector('.dot');
+  if(pend&&!dot){dot=document.createElement('span');dot.className='dot';btn.appendChild(dot)}
+  if(!pend&&dot)dot.remove();
+}
+function render(){
+  document.getElementById('tabHoy').setAttribute('aria-current',view==='hoy'?'page':'false');
+  document.getElementById('tabCal').setAttribute('aria-current',view==='cal'?'page':'false');
+  document.getElementById('tabStk').setAttribute('aria-current',view==='stk'?'page':'false');
+  if(view==='hoy')renderToday();else if(view==='cal')renderCal();else renderStk();
+  updateTabDot();
+}
+function go(v,noTop){view=v;render();if(!noTop)window.scrollTo(0,0)}
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-view]');if(!b)return;
+  if(b.dataset.view==='hoy'&&view==='hoy'){sel=new Date(today);openId=null}
+  go(b.dataset.view);
+});
+app.addEventListener('click',e=>{
+  const tk=e.target.closest('[data-tick]');
+  if(tk){
+    if(sel>today)return;
+    const id=tk.dataset.tick,isPen=id.indexOf('pen-')===0;
+    if(isPen){togglePen(key(sel),id);syncToday();return}
+    const prevBest=store.bestStreak;
+    toggle(key(sel),id);updateBestStreak();syncToday();
+    if(store.bestStreak>prevBest){
+      const crossed=MILESTONES.filter(m=>m.n>prevBest&&m.n<=store.bestStreak);
+      if(crossed.length){
+        const l=document.getElementById('lbl'),m=crossed[crossed.length-1];
+        if(l)l.textContent=`¡Racha de ${store.bestStreak} días! Desbloqueaste «${m.name}».`;
+      }
+    }
+    return;
+  }
+  const op=e.target.closest('[data-open]');
+  if(op){
+    const li=op.closest('.ex');
+    if(li.classList.contains('open'))closeCard(li);
+    else{openCard(li);setTimeout(()=>li.scrollIntoView({block:'nearest',behavior:still?'auto':'smooth'}),30)}
+    return;
+  }
+  const dt=e.target.closest('[data-date]');
+  if(dt){
+    const [y,m,d]=dt.dataset.date.split('-').map(Number);
+    sel=new Date(y,m-1,d);openId=null;
+    if(view==='cal'){view='hoy';render();window.scrollTo(0,0)}else{render()}
+    return;
+  }
+  const nv=e.target.closest('[data-nav]');
+  if(nv){
+    calM+=Number(nv.dataset.nav);
+    if(calM<0){calM=11;calY--}
+    if(calM>11){calM=0;calY++}
+    renderCal();
+  }
+});
+checkStreakBreak();updateBestStreak();render();
+if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+</script>
+</body>
+</html>
