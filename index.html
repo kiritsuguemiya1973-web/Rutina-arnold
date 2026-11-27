@@ -526,7 +526,7 @@ if(typeof store.bestStreak!=='number')store.bestStreak=0;
 if(typeof store.lastStreakRecord!=='number')store.lastStreakRecord=0;
 store.log=store.log||{};store.jokers=store.jokers||{};store.edits=store.edits||{};
 store.edits.hidden=store.edits.hidden||[];store.edits.over=store.edits.over||{};store.edits.added=store.edits.added||{};
-if(![60,90,120].includes(store.rest))store.rest=90;
+if(![60,90,120,180,240,300].includes(store.rest))store.rest=180;
 function applyEdits(){
   const E=store.edits;
   D.forEach((d,di)=>{
@@ -858,7 +858,7 @@ function renderStk(){
     h+=`<div class="stk-card${un?' un':''}"><div class="stk-ic">${stickerSVG(m.id)}</div><b>${m.name}</b><span>${m.n} días</span></div>`;
   });
   h+='</div>';
-  h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${v} s</button>`).join('')}</div>
+  h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120,180,240,300].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}</button>`).join('')}</div>
   <div class="tools"><button class="btn" id="expBtn">Exportar respaldo</button><button class="btn" id="impBtn">Importar respaldo</button><button class="btn" id="resetEd">Restaurar rutina original</button></div><input type="file" id="impFile" accept="application/json,.json" hidden>
   <p class="stk-next-done">Guarda un respaldo de vez en cuando: tus datos viven solo en este navegador.</p>`;
   app.innerHTML=h;

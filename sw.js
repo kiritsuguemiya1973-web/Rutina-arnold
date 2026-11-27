@@ -1,6 +1,6 @@
 /* Rutina Arnold - modo sin conexión.
    Si algún día cambias la app, sube un número nuevo en VERSION para que los teléfonos se actualicen. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CACHE = 'rutina-arnold-' + VERSION;
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'favicon.svg',
               'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png'];
