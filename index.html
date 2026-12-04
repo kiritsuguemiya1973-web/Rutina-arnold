@@ -249,6 +249,14 @@ html[data-pat="glow"] .hero{background-image:linear-gradient(135deg,color-mix(in
 .sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px var(--panel)}
 .sw[aria-pressed="true"]{border-color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
+
+:root{--skin:#E3A877;--skin2:#C48A5A}
+.fig .sk{fill:var(--skin)}.fig .sk2{fill:var(--skin2)}.fig .sh{fill:var(--acc)}.fig .sht,.fig .shoe{fill:var(--ink)}.fig .shoe2{fill:var(--scene)}.fig .hair{fill:#2E2118}
+.bud{margin:14px 12px 0;display:flex;gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px}
+.bud-av{width:64px;height:64px;flex:none}.bud-av svg{width:100%;height:100%}
+.bud-t b{font-size:14px}.bud-t p{margin:2px 0 8px;font-size:14.5px}
+.bud-s{font-size:12.5px;color:var(--ink2);font-weight:700}
+.bud .btn{min-height:40px;font-size:13.5px}
 </style>
 </head>
 <body>
@@ -380,35 +388,50 @@ function eqMarkup(j,tp,ex){
   }
   return s;
 }
+function cap(a,b,w1,w2,c){
+  const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l,ny=dx/l;
+  const q=(P,w,k)=>(P[0]+nx*w/2*k).toFixed(1)+','+(P[1]+ny*w/2*k).toFixed(1);
+  const o=(P,w)=>`<circle class="${c}" cx="${P[0].toFixed(1)}" cy="${P[1].toFixed(1)}" r="${w/2}"/>`;
+  return `<path class="${c}" d="M${q(a,w1,1)}L${q(b,w2,1)}L${q(b,w2,-1)}L${q(a,w1,-1)}Z"/>`+o(a,w1)+o(b,w2);
+}
+function face(c,hd,back){
+  const fr=dir(hd-90),up=dir(hd),f=[c[0]+fr[0]*2.6,c[1]+fr[1]*2.6];
+  let s=`<circle class="hair" cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="9.2"/>`;
+  if(back)return s;
+  s+=`<circle class="sk" cx="${f[0].toFixed(1)}" cy="${f[1].toFixed(1)}" r="7"/>`;
+  return s+`<circle class="hair" cx="${(f[0]+fr[0]*3.2+up[0]*1.2).toFixed(1)}" cy="${(f[1]+fr[1]*3.2+up[1]*1.2).toFixed(1)}" r="1.3"/>`;
+}
 function sideMarkup(tp,ex,p){
-  const j=joints(p);let s='';
+  const j=joints(p),hd=p.hd==null?p.t:p.hd,fo=P=>[P[0]+4,P[1]-1];let s='';
   for(const l of ex.lines||tp.lines||[]){
     const P=refPt(j,l.from);
     s+=`<line class="cab" x1="${P[0].toFixed(1)}" y1="${P[1].toFixed(1)}" x2="${l.to[0]}" y2="${l.to[1]}"/>`;
   }
-  s+=`<polyline class="lim" points="${pt(j.S)} ${pt(j.H)}"/>`;
-  s+=`<polyline class="lim" points="${pt(j.H)} ${pt(j.K)} ${pt(j.A)} ${pt(j.toe)}"/>`;
-  s+=`<polyline class="lim" points="${pt(j.S)} ${pt(j.E)} ${pt(j.W)}"/>`;
-  s+=`<circle class="hd" cx="${j.head[0].toFixed(1)}" cy="${j.head[1].toFixed(1)}" r="8"/>`;
-  s+=eqMarkup(j,tp,ex);
-  return s;
+  s+=cap(fo(j.S),fo(j.E),9,7.5,'sk2')+cap(fo(j.E),fo(j.W),7.5,6,'sk2');
+  s+=cap(fo(j.H),fo(j.K),12,9,'sk2')+cap(fo(j.K),fo(j.A),9,7,'sk2')+cap(fo(j.A),fo(j.toe),8,7,'shoe2');
+  s+=cap(j.H,j.K,12.5,9.5,'sk')+cap(j.K,j.A,9.5,7.5,'sk')+cap(j.A,j.toe,8.5,7.5,'shoe');
+  s+=cap(j.H,[j.H[0]+(j.K[0]-j.H[0])*.55,j.H[1]+(j.K[1]-j.H[1])*.55],15,13.5,'sht');
+  s+=cap(j.H,j.S,15,17,'sh');
+  s+=cap(j.S,j.head,7,7,'sk')+face(j.head,hd,false);
+  s+=cap(j.S,j.E,9.5,8,'sk')+cap(j.E,j.W,8,6.5,'sk')+`<circle class="sk" cx="${j.W[0].toFixed(1)}" cy="${j.W[1].toFixed(1)}" r="4"/>`;
+  return s+eqMarkup(j,tp,ex);
 }
 function frontMarkup(tp,ex,p){
-  const sy=tp.bend?76:52, hy=tp.bend?64:36, hipY=92;
-  const r=rad(p.r), r2=rad(Math.max(p.r-14,0));
-  const arm=(sx,sg,rr,rr2)=>{const E=[sx+sg*U*Math.sin(rr),sy+U*Math.cos(rr)];const W=[E[0]+sg*F*Math.sin(rr2),E[1]+F*Math.cos(rr2)];return [[sx,sy],E,W]};
-  const R=arm(134,1,r,r2);
-  const L=tp.one?arm(106,-1,rad(8),0):arm(106,-1,r,r2);
+  const sy=tp.bend?76:52,hy=tp.bend?64:36,hipY=92;
+  const r=rad(p.r),r2=rad(Math.max(p.r-14,0));
+  const arm=(sx,sg,rr,rr2)=>{const E=[sx+sg*U*Math.sin(rr),sy+U*Math.cos(rr)];return [[sx,sy],E,[E[0]+sg*F*Math.sin(rr2),E[1]+F*Math.cos(rr2)]]};
+  const R=arm(134,1,r,r2),L=tp.one?arm(106,-1,rad(8),0):arm(106,-1,r,r2);
   let s='';
   for(const l of ex.lines||tp.lines||[])s+=`<line class="cab" x1="${R[2][0].toFixed(1)}" y1="${R[2][1].toFixed(1)}" x2="${l.to[0]}" y2="${l.to[1]}"/>`;
-  s+=`<polyline class="lim" points="120,${sy} 120,${hipY}"/>`;
-  s+=`<polyline class="lim" points="106,${sy} 134,${sy}"/>`;
-  s+=`<polyline class="lim" points="114,${hipY} 112,120 112,150 104,150"/>`;
-  s+=`<polyline class="lim" points="126,${hipY} 128,120 128,150 136,150"/>`;
-  for(const a of [R,L])s+=`<polyline class="lim" points="${a.map(pt).join(' ')}"/>`;
-  s+=`<circle class="hd" cx="120" cy="${hy}" r="8"/>`;
-  const dbs=tp.one?[R]:[R,L];
-  for(const a of dbs){const w=a[2];s+=`<line class="eqs" stroke-width="7" x1="${(w[0]-6).toFixed(1)}" y1="${w[1].toFixed(1)}" x2="${(w[0]+6).toFixed(1)}" y2="${w[1].toFixed(1)}"/>`}
+  for(const x of [[114,112,106],[126,128,134]]){
+    s+=cap([x[0],hipY],[x[1],150],13,9,'sk')+cap([x[0],hipY],[x[0]-(x[0]-x[1])*.4,116],15,13.5,'sht')+cap([x[2],149],[x[0]===114?116:124,149],8,8,'shoe');
+  }
+  s+=cap([120,sy+2],[120,hipY-2],27,23,'sh')+`<circle class="sh" cx="106" cy="${sy}" r="8"/><circle class="sh" cx="134" cy="${sy}" r="8"/>`;
+  for(const a of [L,R])s+=cap(a[0],a[1],9.5,8,'sk')+cap(a[1],a[2],8,6.5,'sk')+`<circle class="sk" cx="${a[2][0].toFixed(1)}" cy="${a[2][1].toFixed(1)}" r="4"/>`;
+  s+=cap([120,sy],[120,hy+4],7,7,'sk');
+  s+=`<circle class="hair" cx="120" cy="${hy}" r="9.2"/>`;
+  if(!tp.bend)s+=`<circle class="sk" cx="120" cy="${hy+1.5}" r="7.2"/><circle class="hair" cx="117" cy="${hy+.5}" r="1.2"/><circle class="hair" cx="123" cy="${hy+.5}" r="1.2"/>`;
+  for(const a of (tp.one?[R]:[R,L])){const w=a[2];s+=`<line class="eqs" stroke-width="7" x1="${(w[0]-6).toFixed(1)}" y1="${w[1].toFixed(1)}" x2="${(w[0]+6).toFixed(1)}" y2="${w[1].toFixed(1)}"/>`}
   return s;
 }
 function drawPose(tp,ex,p){return tp.view==='front'?frontMarkup(tp,ex,p):sideMarkup(tp,ex,p)}
@@ -563,9 +586,11 @@ applyEdits();
 store.claimed=store.claimed||{};store.look=store.look||{};store.look.col=store.look.col||{};
 if(typeof store.bUsed!=='number')store.bUsed=0;
 const claimed=n=>!!store.claimed[n];
-const bonusLeft=()=>MILESTONES.reduce((a,m)=>a+(m.rw==='joker'&&claimed(m.n)?m.q:0),0)-store.bUsed;
+const bonusLeft=()=>MILESTONES.reduce((a,m)=>a+(m.rw==='joker'&&claimed(m.n)?m.q:0),0)-store.bUsed+Math.floor(store.buddy.fives/5);
 function applyLook(){D.forEach((d,i)=>{if(store.look.col[i])d.c=store.look.col[i]});document.documentElement.dataset.pat=store.look.pat||'none'}
 applyLook();
+store.buddy=store.buddy||{};if(typeof store.buddy.fives!=='number')store.buddy.fives=0;store.buddy.name=store.buddy.name||'Bruno';store.buddy.last=store.buddy.last||'';
+if(typeof store.voice!=='boolean')store.voice=true;
 function save(){try{localStorage.setItem(STORE,JSON.stringify(store))}catch(e){}}
 const today=sod(new Date());
 let sel=new Date(today),view='hoy',calY=today.getFullYear(),calM=today.getMonth(),openId=null;
@@ -740,6 +765,18 @@ function exItemHTML(x,done,off){
     ${hasD?`<div class="detail" hidden>${x.f?'<div class="figwrap"></div>':''}<p class="how"><b>${esc(bold)}</b>${esc(x.tip)}</p>${sets?setsHTML(x,off):''}</div>`:''}
   </li>`;
 }
+const BEAR='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#8B5A3C"/><circle cx="50" cy="16" r="9" fill="#8B5A3C"/><circle cx="14" cy="16" r="4.5" fill="#D9A27A"/><circle cx="50" cy="16" r="4.5" fill="#D9A27A"/><circle cx="32" cy="35" r="24" fill="#A0693F"/><ellipse cx="32" cy="43" rx="11" ry="8.5" fill="#E9C09A"/><circle cx="32" cy="40" r="3.2" fill="#2E2118"/><circle cx="23" cy="30" r="2.8" fill="#2E2118"/><circle cx="41" cy="30" r="2.8" fill="#2E2118"/><path d="M26 46q6 4.5 12 0" stroke="#2E2118" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9 24q23-14 46 0" stroke="#F2B705" stroke-width="6" fill="none" stroke-linecap="round"/></svg>';
+let bflash='';
+function buddyHTML(st,n,k){
+  const B=store.buddy,isT=k===key(today);let m;
+  if(bflash){m=bflash;bflash=''}
+  else if(st.done)m=`¡Lo logramos! Ya van ${n} ${n===1?'día':'días'} juntos.`;
+  else if(n===0&&store.lastStreakRecord>0)m='Tranquilo, hoy la retomamos juntos.';
+  else if(st.n>0)m=`Llevas ${st.n} de ${st.total}. ¡No pares ahora!`;
+  else m=isT?'¡Hoy toca '+D[sel.getDay()].tit.toLowerCase()+'! Yo ya calenté.':'Cada día cuenta.';
+  const act=isT?(B.last===k?`<span class="bud-s">Ya chocaron hoy. Próximo comodín en ${5-(B.fives%5)}</span>`:'<button class="btn pri" data-five>Chocar los cinco</button>'):'';
+  return `<div class="bud"><div class="bud-av">${BEAR}</div><div class="bud-t"><b>${esc(B.name)}, tu amigo</b><p>${esc(m)}</p>${act}</div></div>`;
+}
 function renderToday(){
   live=null;
   const dw=sel.getDay(),day=D[dw],k=key(sel),future=sel>today;
@@ -756,6 +793,7 @@ function renderToday(){
     <p class="lbl" id="lbl"></p>
     <div class="stamp" aria-hidden="true">${CHECK}</div>
   </section>`;
+  h+=buddyHTML(st,n,k);
   if(future)h+=`<p class="futuro">Este día todavía no llega. Puedes ver la rutina, pero solo se marca a partir de hoy hacia atrás.</p>`;
   if(lockd&&!future)h+=`<p class="futuro">Los días anteriores a ayer ya no se pueden marcar.</p>`;
   if(pen){
@@ -894,6 +932,7 @@ function renderStk(){
   h+=claimed(7)?[1,2,3,4,5,6,0].map(i=>`<div class="cp"><b>${D[i].n}</b><div class="sws">${cols.map(c=>`<button class="sw" data-col="${i}:${c}" style="background:var(--${c})" aria-pressed="${D[i].c===c}" aria-label="${D[i].n} ${c}"></button>`).join('')}</div></div>`).join(''):'<p class="stk-next-done">Reclama «Semana de Hierro» (7 días) para elegir el color de cada día.</p>';
   h+=`<div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Diseño de la cabecera</span>${PATS.map(([id,n,r])=>`<button class="btn${(L.pat||'none')===id?' pri':''}" data-pat="${id}"${r&&!claimed(r)?' disabled':''}>${n}${r&&!claimed(r)?' (bloqueado)':''}</button>`).join('')}</div>`;
   h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120,180,240,300].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}</button>`).join('')}</div>
+  <div class="tools"><button class="btn${store.voice?' pri':''}" data-voice>Voz: ${store.voice?'activada':'apagada'}</button></div>
   <div class="tools"><button class="btn" id="expBtn">Exportar respaldo</button><button class="btn" id="impBtn">Importar respaldo</button><button class="btn" id="resetEd">Restaurar rutina original</button></div><input type="file" id="impFile" accept="application/json,.json" hidden>
   <p class="stk-next-done">Guarda un respaldo de vez en cuando: tus datos viven solo en este navegador.</p>`;
   app.innerHTML=h;
@@ -968,12 +1007,17 @@ function tickRest(){
   restN.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
   if(left===0)stopRest(true);
 }
-function startRest(sec){clearInterval(rt);clearTimeout(rhide);restL.textContent='Descanso';rend=Date.now()+sec*1000;rt=setInterval(tickRest,250);restEl.hidden=false;tickRest()}
+let restMsg='Comienza el ejercicio';
+function say(t){
+  if(!store.voice||!('speechSynthesis' in window))return;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
+}
+function startRest(sec,msg){restMsg=msg||'Comienza el ejercicio';clearInterval(rt);clearTimeout(rhide);restL.textContent='Descanso';rend=Date.now()+sec*1000;rt=setInterval(tickRest,250);restEl.hidden=false;tickRest()}
 function stopRest(beep){
   clearInterval(rt);rt=null;
   if(!beep){restEl.hidden=true;return}
   try{if(navigator.vibrate)navigator.vibrate([200,100,200]);const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.4)}catch(e){}
-  restL.textContent='¡A la siguiente serie!';
+  restL.textContent='¡A la siguiente serie!';say(restMsg);
   rhide=setTimeout(()=>{restEl.hidden=true;restL.textContent='Descanso'},3000);
 }
 document.getElementById('rest15').addEventListener('click',()=>{rend+=15000;tickRest()});
@@ -1005,7 +1049,7 @@ app.addEventListener('click',e=>{
     const row=sd.closest('.setrow'),ins=row.querySelectorAll('input'),d=!row.classList.contains('ok');
     row.classList.toggle('ok',d);
     setLog(sd.closest('.ex').dataset.id,+row.dataset.set,{k:ins[0].value.slice(0,6),r:ins[1].value.slice(0,4),d:d?1:0});
-    if(d)startRest(store.rest);
+    if(d){const tot=row.parentElement.querySelectorAll('.setrow').length,i=+row.dataset.set+1;startRest(store.rest,i<tot?`Comienza el ejercicio. Serie ${i+1} de ${tot}`:'Comienza el siguiente ejercicio')}
     return;
   }
   const E=store.edits,di=sel.getDay();
@@ -1058,15 +1102,15 @@ function updateClaimDot(){
   if(!pend&&d)d.remove();
 }
 app.addEventListener('click',e=>{
-  const t=e.target,cl=t.closest('[data-claim]');
+  const t=e.target,cl=t.closest('button[data-claim]');
   if(cl){const m=MILESTONES.find(q=>q.n===+cl.dataset.claim);if(m&&store.bestStreak>=m.n){store.claimed[m.n]=1;save();renderStk();updateClaimDot()}return}
-  const co=t.closest('[data-col]');
+  const co=t.closest('button[data-col]');
   if(co){
     const [i,c]=co.dataset.col.split(':');
     if(claimed(7)&&(COLORS.includes(c)||(c==='gold'&&claimed(100)))){store.look.col[i]=c;D[i].c=c;save();renderStk()}
     return;
   }
-  const pa=t.closest('[data-pat]');
+  const pa=t.closest('button[data-pat]');
   if(pa){
     const p=PATS.find(q=>q[0]===pa.dataset.pat);
     if(p&&(!p[2]||claimed(p[2]))){store.look.pat=p[0];applyLook();save();renderStk()}
@@ -1076,6 +1120,18 @@ app.addEventListener('click',e=>{
     const n=prompt('¿Cómo quieres que te llame la app?',store.look.name||'');
     if(n!==null){store.look.name=n.trim().slice(0,20);save();renderStk()}
   }
+});
+app.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('button[data-five]')){
+    const B=store.buddy;if(B.last===key(today))return;
+    B.last=key(today);B.fives++;save();
+    const got=B.fives%5===0;
+    bflash=got?'¡Cinco chocadas! Te regalo 1 comodín.':'¡Choca esos cinco! Hoy vamos con todo.';
+    renderToday();updateClaimDot();say(got?'Choca esos cinco. Te regalo un comodín':'Choca esos cinco');
+    return;
+  }
+  if(t.closest('button[data-voice]')){store.voice=!store.voice;save();renderStk();say('Voz activada')}
 });
 checkStreakBreak();updateBestStreak();render();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
