@@ -226,6 +226,29 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 #rest b{font-family:var(--f-display);font-size:34px;line-height:1;min-width:76px}
 #rest span{flex:1;font-size:13px;font-weight:700}
 #rest button{min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid currentColor;font-weight:700;font-size:13px}
+
+:root{--purple:#7A3FD1;--on-purple:#FFFFFF;--orange:#D9560B;--on-orange:#FFFFFF;--pink:#C7357F;--on-pink:#FFFFFF;--teal:#0B7F86;--on-teal:#FFFFFF;--gold:#C99700;--on-gold:#101B33}
+@media (prefers-color-scheme:dark){:root{--purple:#B28CFF;--on-purple:#0C1322;--orange:#FF9A4D;--on-orange:#0C1322;--pink:#FF7DB8;--on-pink:#0C1322;--teal:#3CD6D0;--on-teal:#0C1322;--gold:#FFD76A;--on-gold:#0C1322}}
+.d-purple{--acc:var(--purple);--on:var(--on-purple)}
+.d-orange{--acc:var(--orange);--on:var(--on-orange)}
+.d-pink{--acc:var(--pink);--on:var(--on-pink)}
+.d-teal{--acc:var(--teal);--on:var(--on-teal)}
+.d-gold{--acc:var(--gold);--on:var(--on-gold)}
+html[data-pat="stripes"] .hero{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--on) 13%,transparent) 0 12px,transparent 12px 26px)}
+html[data-pat="dots"] .hero{background-image:radial-gradient(circle,color-mix(in srgb,var(--on) 22%,transparent) 2.5px,transparent 3.5px);background-size:20px 20px}
+html[data-pat="grid"] .hero{background-image:linear-gradient(color-mix(in srgb,var(--on) 14%,transparent) 1.5px,transparent 1.5px),linear-gradient(90deg,color-mix(in srgb,var(--on) 14%,transparent) 1.5px,transparent 1.5px);background-size:24px 24px}
+html[data-pat="glow"] .hero{background-image:linear-gradient(135deg,color-mix(in srgb,var(--on) 26%,transparent),transparent 62%),radial-gradient(circle at 88% 12%,color-mix(in srgb,var(--on) 32%,transparent),transparent 42%)}
+.stk-card.un{border-color:var(--yellow);box-shadow:0 0 0 2px color-mix(in srgb,var(--yellow) 30%,transparent)}
+.stk-card .rw{font-style:normal;font-size:12px;font-weight:700;color:var(--ink);margin-top:2px}
+.stk-card .ok{color:var(--green);font-weight:700;margin-top:6px}
+.stk-card .btn{min-height:40px;margin-top:6px;width:100%;font-size:13px;padding:0 8px}
+.stk-title{margin-top:8px;padding:4px 14px;border-radius:99px;background:var(--yellow);color:var(--on-yellow);font-weight:800;font-size:13px}
+.cp{margin:12px 20px 0}
+.cp b{display:block;font-size:13.5px;margin-bottom:6px}
+.sws{display:flex;flex-wrap:wrap;gap:8px}
+.sw{width:40px;height:40px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 2px var(--panel)}
+.sw[aria-pressed="true"]{border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 </style>
 </head>
 <body>
@@ -537,6 +560,12 @@ function applyEdits(){
   });
 }
 applyEdits();
+store.claimed=store.claimed||{};store.look=store.look||{};store.look.col=store.look.col||{};
+if(typeof store.bUsed!=='number')store.bUsed=0;
+const claimed=n=>!!store.claimed[n];
+const bonusLeft=()=>MILESTONES.reduce((a,m)=>a+(m.rw==='joker'&&claimed(m.n)?m.q:0),0)-store.bUsed;
+function applyLook(){D.forEach((d,i)=>{if(store.look.col[i])d.c=store.look.col[i]});document.documentElement.dataset.pat=store.look.pat||'none'}
+applyLook();
 function save(){try{localStorage.setItem(STORE,JSON.stringify(store))}catch(e){}}
 const today=sod(new Date());
 let sel=new Date(today),view='hoy',calY=today.getFullYear(),calM=today.getMonth(),openId=null;
@@ -608,15 +637,17 @@ function checkStreakBreak(){
 }
 /* --- stickers por mejor racha alcanzada --- */
 const MILESTONES=[
-  {n:3,id:'spark',name:'Primer Pump'},
-  {n:7,id:'shield',name:'Semana de Hierro'},
-  {n:14,id:'mountain',name:'Doble Semana'},
-  {n:21,id:'sun',name:'Hábito de Acero'},
-  {n:30,id:'medal',name:'Mes de Campeón'},
-  {n:45,id:'bolt',name:'Imparable'},
-  {n:60,id:'gem',name:'Titanio'},
-  {n:100,id:'crown',name:'Leyenda'}
+  {n:3,id:'spark',name:'Primer Pump',rw:'joker',q:1,t:'+1 comodín'},
+  {n:7,id:'shield',name:'Semana de Hierro',rw:'perk',t:'Elige el color de cada día'},
+  {n:14,id:'mountain',name:'Doble Semana',rw:'joker',q:1,t:'+1 comodín'},
+  {n:21,id:'sun',name:'Hábito de Acero',rw:'perk',t:'Diseños: rayas, puntos y malla'},
+  {n:30,id:'medal',name:'Mes de Campeón',rw:'joker',q:2,t:'+2 comodines'},
+  {n:45,id:'bolt',name:'Imparable',rw:'perk',t:'Tu nombre y diseño Brillo'},
+  {n:60,id:'gem',name:'Titanio',rw:'joker',q:3,t:'+3 comodines'},
+  {n:100,id:'crown',name:'Leyenda',rw:'perk',t:'Color Oro y título Leyenda'}
 ];
+const COLORS=['green','blue','yellow','red','purple','orange','pink','teal'];
+const PATS=[['none','Liso',0],['stripes','Rayas',21],['dots','Puntos',21],['grid','Malla',21],['glow','Brillo',45]];
 function stickerSVG(id){
   const a='viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"';
   const S={
@@ -676,7 +707,7 @@ const locked=d=>d<yday;
 let editing=false;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=t=>t.trim().replace(/^(\d+)\s*[x×]\s*/i,'$1 × ');
-function jokersThisMonth(d){return Object.keys(store.jokers).filter(k=>k.slice(0,7)===key(d).slice(0,7)).length}
+function jokersThisMonth(d){return Object.keys(store.jokers).filter(k=>store.jokers[k]===1&&k.slice(0,7)===key(d).slice(0,7)).length}
 function prevLog(k,id){const ks=Object.keys(store.log).filter(x=>x<k&&store.log[x][id]).sort();return ks.length?store.log[ks[ks.length-1]][id]:null}
 function setLog(id,i,patch){
   const k=key(sel);store.log[k]=store.log[k]||{};const a=store.log[k][id]=store.log[k][id]||[];
@@ -714,13 +745,13 @@ function renderToday(){
   const dw=sel.getDay(),day=D[dw],k=key(sel),future=sel>today;
   const st=status(sel),dl=doneList(k),n=streakUpTo(sel,key(sel)===key(today));
   const pen=store.penalties[k],lockd=locked(sel),jk=store.jokers[k];
-  const canJ=!st.done&&!day.rest&&sel<=today&&!lockd&&jokersThisMonth(sel)<1;
+  const canJ=!st.done&&!day.rest&&sel<=today&&!lockd&&(jokersThisMonth(sel)<1||bonusLeft()>0);
   let h=weekStrip();
   h+=`<section class="hero d-${day.c}${st.done?' complete':''}" id="hero">
-    <p class="date">${DOWN[dw]} ${sel.getDate()} de ${MES[sel.getMonth()]}${key(sel)===key(today)?' (hoy)':''}</p>
+    <p class="date">${store.look.name?esc(store.look.name)+' · ':''}${DOWN[dw]} ${sel.getDate()} de ${MES[sel.getMonth()]}${key(sel)===key(today)?' (hoy)':''}</p>
     <h1>${day.n}</h1><p class="sub">${day.tit}</p>
     <div class="streak-pill" aria-label="Racha">${FLAME}<span>${n} ${n===1?'día':'días'} de racha</span></div>
-    ${(jk||canJ)?`<div class="jk">${jk?'<div class="streak-pill"><span>Comodín usado: tu racha sigue viva</span></div>':'<button class="btn" data-joker>Usar comodín de descanso (1 al mes)</button>'}</div>`:''}
+    ${(jk||canJ)?`<div class="jk">${jk?'<div class="streak-pill"><span>Comodín usado: tu racha sigue viva</span></div>':'<button class="btn" data-joker>Usar comodín ('+((jokersThisMonth(sel)<1?1:0)+bonusLeft())+' disponibles)</button>'}</div>`:''}
     <div class="prog"><div class="cnt"><span id="cn">${st.n}</span><small> / ${st.total}</small></div><div class="bar"><i id="bar" style="width:${st.n/st.total*100}%"></i></div></div>
     <p class="lbl" id="lbl"></p>
     <div class="stamp" aria-hidden="true">${CHECK}</div>
@@ -789,7 +820,7 @@ function syncToday(){
     const pc=app.querySelector('.pen-cnt');if(pc)pc.textContent=`${pen.done.length}/3`;
     const pd=app.querySelector('.pen-done');if(pd)pd.hidden=pen.done.length<3;
   }
-  updateTabDot();
+  updateTabDot();updateClaimDot();
   const wk=app.querySelector('.week');
   if(wk){const t=document.createElement('div');t.innerHTML=weekStrip();wk.replaceWith(t.firstChild)}
 }
@@ -824,10 +855,10 @@ function renderCal(){
     h+=`<button class="${c.join(' ')}" data-date="${key(d)}" aria-label="${DOWN[dw]} ${i}, ${day.tit}${st.done?', terminado':st.n?`, ${st.n} de ${st.total}`:''}"><span class="dn">${i}</span>${mk}</button>`;
   }
   h+=`</div><div class="legend">
-    <div><i style="background:var(--green)"></i>Pecho + Espalda</div>
-    <div><i style="background:var(--blue)"></i>Hombros + Bíceps + Tríceps</div>
-    <div><i style="background:var(--yellow)"></i>Piernas + Lumbar</div>
-    <div><i style="background:var(--red)"></i>Descanso</div>
+    <div><i style="background:var(--${D[1].c})"></i>Pecho + Espalda</div>
+    <div><i style="background:var(--${D[2].c})"></i>Hombros + Bíceps + Tríceps</div>
+    <div><i style="background:var(--${D[3].c})"></i>Piernas + Lumbar</div>
+    <div><i style="background:var(--${D[0].c})"></i>Descanso</div>
     <div><i style="background:var(--ink);color:var(--bg);display:grid;place-items:center"><svg viewBox="0 0 24 24" width="11" height="11"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Rutina terminada</div>
     <div><i style="background:conic-gradient(var(--ink) 60%,var(--line) 0)"></i>Rutina en progreso</div>
   </div>`;
@@ -842,7 +873,7 @@ function renderStk(){
   const cur=streak(),best=store.bestStreak,unlocked=MILESTONES.filter(m=>best>=m.n).length;
   const todayPen=store.penalties[key(today)];
   const next=MILESTONES.find(m=>best<m.n);
-  let h=`<div class="stk-hero"><div class="stk-flame">${FLAME}</div><div class="stk-num">${cur}</div><div class="stk-lbl">${cur===1?'día seguido':'días seguidos'}</div>`;
+  let h=`<div class="stk-hero"><div class="stk-flame">${FLAME}</div><div class="stk-num">${cur}</div><div class="stk-lbl">${cur===1?'día seguido':'días seguidos'}</div>${(()=>{const c=MILESTONES.filter(m=>claimed(m.n));return c.length?`<div class="stk-title">${esc(c[c.length-1].name)}</div>`:''})()}`;
   if(todayPen&&todayPen.done.length<3)h+=`<p class="stk-warn">Tienes un castigo pendiente de hoy, en la pestaña Rutina.</p>`;
   h+=`</div><div class="stk-stats"><div class="stat"><b>${best}</b><span>mejor racha</span></div><div class="stat"><b>${unlocked}<span> de ${MILESTONES.length}</span></b><span>stickers</span></div></div>`;
   if(next){
@@ -854,10 +885,14 @@ function renderStk(){
   }
   h+=`<h2 class="grp">Stickers</h2><div class="stickers">`;
   MILESTONES.forEach(m=>{
-    const un=best>=m.n;
-    h+=`<div class="stk-card${un?' un':''}"><div class="stk-ic">${stickerSVG(m.id)}</div><b>${m.name}</b><span>${m.n} días</span></div>`;
+    const un=best>=m.n,cl=claimed(m.n);
+    h+=`<div class="stk-card${un?' un':''}"><div class="stk-ic">${stickerSVG(m.id)}</div><b>${m.name}</b><span>${m.n} días</span><em class="rw">${m.t}</em>${un?(cl?'<span class="ok">Reclamado</span>':`<button class="btn pri" data-claim="${m.n}">Reclamar premio</button>`):'<span>Bloqueado</span>'}</div>`;
   });
   h+='</div>';
+  const L=store.look,cols=COLORS.concat(claimed(100)?['gold']:[]);
+  h+=`<h2 class="grp">Personalizar</h2><div class="tools"><span style="width:100%;font-size:14px">Comodines extra: <b>${bonusLeft()}</b> · Nombre: <b>${esc(L.name||'sin nombre')}</b></span><button class="btn" data-name${claimed(45)?'':' disabled'}>${claimed(45)?'Cambiar nombre':'Nombre: reclama «Imparable»'}</button></div>`;
+  h+=claimed(7)?[1,2,3,4,5,6,0].map(i=>`<div class="cp"><b>${D[i].n}</b><div class="sws">${cols.map(c=>`<button class="sw" data-col="${i}:${c}" style="background:var(--${c})" aria-pressed="${D[i].c===c}" aria-label="${D[i].n} ${c}"></button>`).join('')}</div></div>`).join(''):'<p class="stk-next-done">Reclama «Semana de Hierro» (7 días) para elegir el color de cada día.</p>';
+  h+=`<div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Diseño de la cabecera</span>${PATS.map(([id,n,r])=>`<button class="btn${(L.pat||'none')===id?' pri':''}" data-pat="${id}"${r&&!claimed(r)?' disabled':''}>${n}${r&&!claimed(r)?' (bloqueado)':''}</button>`).join('')}</div>`;
   h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120,180,240,300].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}</button>`).join('')}</div>
   <div class="tools"><button class="btn" id="expBtn">Exportar respaldo</button><button class="btn" id="impBtn">Importar respaldo</button><button class="btn" id="resetEd">Restaurar rutina original</button></div><input type="file" id="impFile" accept="application/json,.json" hidden>
   <p class="stk-next-done">Guarda un respaldo de vez en cuando: tus datos viven solo en este navegador.</p>`;
@@ -878,7 +913,7 @@ function render(){
   document.getElementById('tabCal').setAttribute('aria-current',view==='cal'?'page':'false');
   document.getElementById('tabStk').setAttribute('aria-current',view==='stk'?'page':'false');
   if(view==='hoy')renderToday();else if(view==='cal')renderCal();else renderStk();
-  updateTabDot();
+  updateTabDot();updateClaimDot();
 }
 function go(v,noTop){view=v;render();if(!noTop)window.scrollTo(0,0)}
 document.querySelector('.tabs').addEventListener('click',e=>{
@@ -898,7 +933,7 @@ app.addEventListener('click',e=>{
       const crossed=MILESTONES.filter(m=>m.n>prevBest&&m.n<=store.bestStreak);
       if(crossed.length){
         const l=document.getElementById('lbl'),m=crossed[crossed.length-1];
-        if(l)l.textContent=`¡Racha de ${store.bestStreak} días! Desbloqueaste «${m.name}».`;
+        if(l)l.textContent=`¡Racha de ${store.bestStreak} días! Desbloqueaste «${m.name}». Reclama tu premio en Racha.`;
       }
     }
     return;
@@ -999,8 +1034,9 @@ app.addEventListener('click',e=>{
     save();location.reload();return;
   }
   if(t.closest('[data-joker]')){
-    if(!confirm('El comodín mantiene tu racha sin entrenar este día. Solo tienes uno al mes. ¿Usarlo?'))return;
-    store.jokers[key(sel)]=1;save();updateBestStreak();renderToday();return;
+    if(!confirm('El comodín mantiene tu racha sin entrenar este día. ¿Usarlo?'))return;
+    if(jokersThisMonth(sel)<1)store.jokers[key(sel)]=1;else{store.jokers[key(sel)]=2;store.bUsed++}
+    save();updateBestStreak();renderToday();return;
   }
   const rs=t.closest('[data-rest]');
   if(rs){store.rest=+rs.dataset.rest;save();renderStk();return}
@@ -1014,6 +1050,31 @@ app.addEventListener('click',e=>{
   if(t.closest('#resetEd')){
     if(!confirm('Vuelve a la rutina original. Tus chulitos y registros se conservan. ¿Continuar?'))return;
     store.edits={hidden:[],over:{},added:{}};save();location.reload();
+  }
+});
+function updateClaimDot(){
+  const pend=MILESTONES.some(m=>store.bestStreak>=m.n&&!claimed(m.n)),btn=document.getElementById('tabStk');let d=btn.querySelector('.dot');
+  if(pend&&!d){d=document.createElement('span');d.className='dot';btn.appendChild(d)}
+  if(!pend&&d)d.remove();
+}
+app.addEventListener('click',e=>{
+  const t=e.target,cl=t.closest('[data-claim]');
+  if(cl){const m=MILESTONES.find(q=>q.n===+cl.dataset.claim);if(m&&store.bestStreak>=m.n){store.claimed[m.n]=1;save();renderStk();updateClaimDot()}return}
+  const co=t.closest('[data-col]');
+  if(co){
+    const [i,c]=co.dataset.col.split(':');
+    if(claimed(7)&&(COLORS.includes(c)||(c==='gold'&&claimed(100)))){store.look.col[i]=c;D[i].c=c;save();renderStk()}
+    return;
+  }
+  const pa=t.closest('[data-pat]');
+  if(pa){
+    const p=PATS.find(q=>q[0]===pa.dataset.pat);
+    if(p&&(!p[2]||claimed(p[2]))){store.look.pat=p[0];applyLook();save();renderStk()}
+    return;
+  }
+  if(t.closest('[data-name]')&&claimed(45)){
+    const n=prompt('¿Cómo quieres que te llame la app?',store.look.name||'');
+    if(n!==null){store.look.name=n.trim().slice(0,20);save();renderStk()}
   }
 });
 checkStreakBreak();updateBestStreak();render();
