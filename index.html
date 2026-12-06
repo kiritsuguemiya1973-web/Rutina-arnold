@@ -196,7 +196,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 
 /* ---------- barra inferior ---------- */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--panel);border-top:1px solid var(--line);padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))}
-.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tabs button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:12px;font-size:13px;font-weight:700;color:var(--ink2);min-height:56px}
 .tabs button svg{width:26px;height:26px}
 .tabs button[aria-current="page"]{background:var(--ink);color:var(--bg)}
@@ -257,6 +257,15 @@ html[data-pat="glow"] .hero{background-image:linear-gradient(135deg,color-mix(in
 .bud-t b{font-size:14px}.bud-t p{margin:2px 0 8px;font-size:14.5px}
 .bud-s{font-size:12.5px;color:var(--ink2);font-weight:700}
 .bud .btn{min-height:40px;font-size:13.5px}
+
+.pets{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 12px 20px}
+.pet{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.pet.on{border-color:var(--green);box-shadow:0 0 0 2px color-mix(in srgb,var(--green) 30%,transparent)}
+.pet-av{width:84px;height:84px}.pet-av svg{width:100%;height:100%}
+.pet:not(.own) .pet-av{filter:grayscale(.8);opacity:.7}
+.pet .btn{min-height:40px;font-size:13px;padding:0 8px;width:100%}
+.pet .ok{color:var(--green);font-weight:700;font-size:13px}
+.skins{display:grid;gap:6px;width:100%}
 </style>
 </head>
 <body>
@@ -266,6 +275,7 @@ html[data-pat="glow"] .hero{background-image:linear-gradient(135deg,color-mix(in
   <button id="tabHoy" data-view="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6M6.5 6.5v11M17.5 6.5v11M21 9v6M6.5 12h11"/></svg>Rutina</button>
   <button id="tabCal" data-view="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M9 15.5l2.2 2.2L15.5 13"/></svg>Calendario</button>
   <button id="tabStk" data-view="stk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5c.4 3.3-1.9 4.6-3.4 6.4C7 11 6.2 12.9 6.2 14.8a5.8 5.8 0 0 0 11.6 0c0-1.7-.6-2.9-1.6-4.1-.2 1.5-.9 2.2-1.7 2.6.4-2.8-.3-5.4-2.5-10.8Z"/></svg>Racha</button>
+  <button id="tabShop" data-view="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6L5 8Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>Tienda</button>
 </div></nav>
 
 <script>
@@ -586,11 +596,15 @@ applyEdits();
 store.claimed=store.claimed||{};store.look=store.look||{};store.look.col=store.look.col||{};
 if(typeof store.bUsed!=='number')store.bUsed=0;
 const claimed=n=>!!store.claimed[n];
-const bonusLeft=()=>MILESTONES.reduce((a,m)=>a+(m.rw==='joker'&&claimed(m.n)?m.q:0),0)-store.bUsed+Math.floor(store.buddy.fives/5);
+const bonusLeft=()=>MILESTONES.reduce((a,m)=>a+(m.rw==='joker'&&claimed(m.n)?m.q:0),0)-store.bUsed+Math.floor(store.buddy.fives/5)+store.shopJ;
 function applyLook(){D.forEach((d,i)=>{if(store.look.col[i])d.c=store.look.col[i]});document.documentElement.dataset.pat=store.look.pat||'none'}
 applyLook();
 store.buddy=store.buddy||{};if(typeof store.buddy.fives!=='number')store.buddy.fives=0;store.buddy.name=store.buddy.name||'Bruno';store.buddy.last=store.buddy.last||'';
 if(typeof store.voice!=='boolean')store.voice=true;
+if(typeof store.limos!=='number')store.limos=50;
+if(typeof store.shopJ!=='number')store.shopJ=0;
+store.earn=store.earn||{};store.owned=store.owned||['pet:bruno','skin:bruno:brown','skin:lily:pink','skin:cac:white'];
+store.pet=store.pet||'bruno';store.skin=store.skin||{bruno:'brown',lily:'pink',cac:'white'};
 function save(){try{localStorage.setItem(STORE,JSON.stringify(store))}catch(e){}}
 const today=sod(new Date());
 let sel=new Date(today),view='hoy',calY=today.getFullYear(),calM=today.getMonth(),openId=null;
@@ -671,6 +685,7 @@ const MILESTONES=[
   {n:60,id:'gem',name:'Titanio',rw:'joker',q:3,t:'+3 comodines'},
   {n:100,id:'crown',name:'Leyenda',rw:'perk',t:'Color Oro y título Leyenda'}
 ];
+const APP_V='8';
 const COLORS=['green','blue','yellow','red','purple','orange','pink','teal'];
 const PATS=[['none','Liso',0],['stripes','Rayas',21],['dots','Puntos',21],['grid','Malla',21],['glow','Brillo',45]];
 function stickerSVG(id){
@@ -766,6 +781,48 @@ function exItemHTML(x,done,off){
   </li>`;
 }
 const BEAR='<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="14" cy="16" r="9" fill="#8B5A3C"/><circle cx="50" cy="16" r="9" fill="#8B5A3C"/><circle cx="14" cy="16" r="4.5" fill="#D9A27A"/><circle cx="50" cy="16" r="4.5" fill="#D9A27A"/><circle cx="32" cy="35" r="24" fill="#A0693F"/><ellipse cx="32" cy="43" rx="11" ry="8.5" fill="#E9C09A"/><circle cx="32" cy="40" r="3.2" fill="#2E2118"/><circle cx="23" cy="30" r="2.8" fill="#2E2118"/><circle cx="41" cy="30" r="2.8" fill="#2E2118"/><path d="M26 46q6 4.5 12 0" stroke="#2E2118" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9 24q23-14 46 0" stroke="#F2B705" stroke-width="6" fill="none" stroke-linecap="round"/></svg>';
+const LIMO='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#3DCB80" stroke="#fff" stroke-width="2"/><circle cx="12" cy="12" r="10.5" fill="none" stroke="#178A4C" stroke-width="1"/><ellipse cx="8.8" cy="8.3" rx="3" ry="2" fill="#fff" opacity=".6"/></svg>';
+const PETS={
+ bruno:{n:'Bruno',kind:'bear',price:0,skins:{brown:['Café',0,{h:'#A0693F',e:'#8B5A3C',i:'#D9A27A',s:'#E9C09A'}],polar:['Blanco',120,{h:'#F4F6F8',e:'#E3E8ED',i:'#F4C9CF',s:'#FFFFFF'}],panda:['Panda',120,{h:'#F8F8F8',e:'#222',i:'#222',s:'#FFFFFF',p:1}]}},
+ lily:{n:'Lily',kind:'cat',price:150,skins:{pink:['Rosa',0,{h:'#F4A6C4',e:'#F08DB4',i:'#FFD3E3',s:'#FFE3EE'}],lila:['Lila',120,{h:'#B79CF2',e:'#A184EA',i:'#E0D3FF',s:'#EFE8FF'}],celeste:['Celeste',120,{h:'#8FD3F4',e:'#74C3EA',i:'#D3F0FF',s:'#E8F7FF'}]}},
+ cac:{n:'Cacahuates',kind:'dog',price:150,skins:{white:['Blanco',0,{h:'#FAFAFA',e:'#EEEEEE',s:'#FFFFFF',d:'#222'}],caramel:['Caramelo',120,{h:'#E8C28A',e:'#C99A5B',s:'#F4DDB8',d:'#5A3A1E'}],gray:['Gris',120,{h:'#C9CED6',e:'#A7AEB8',s:'#E6E9EE',d:'#333'}]}}
+};
+function petSVG(p,sk){
+  const d=PETS[p],c=d.skins[sk][2];let b;
+  if(d.kind==='bear'){
+    const eye=c.p?'#fff':'#2E2118';
+    b=`<circle cx="14" cy="16" r="9" fill="${c.e}"/><circle cx="50" cy="16" r="9" fill="${c.e}"/>${c.p?'':`<circle cx="14" cy="16" r="4.5" fill="${c.i}"/><circle cx="50" cy="16" r="4.5" fill="${c.i}"/>`}<circle cx="32" cy="35" r="24" fill="${c.h}"/>${c.p?'<ellipse cx="23" cy="31" rx="5.5" ry="7" transform="rotate(20 23 31)" fill="#222"/><ellipse cx="41" cy="31" rx="5.5" ry="7" transform="rotate(-20 41 31)" fill="#222"/>':''}<ellipse cx="32" cy="43" rx="11" ry="8.5" fill="${c.s}"/><circle cx="32" cy="40" r="3.2" fill="#2E2118"/><circle cx="23" cy="30" r="2.6" fill="${eye}"/><circle cx="41" cy="30" r="2.6" fill="${eye}"/><path d="M26 46q6 4.5 12 0" stroke="#2E2118" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M9 24q23-14 46 0" stroke="#F2B705" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  }else if(d.kind==='cat'){
+    b=`<path d="M8 30L10 6L26 17Z" fill="${c.e}"/><path d="M56 30L54 6L38 17Z" fill="${c.e}"/><path d="M13 24L14 12L22 18Z" fill="${c.i}"/><path d="M51 24L50 12L42 18Z" fill="${c.i}"/><ellipse cx="32" cy="36" rx="25" ry="22" fill="${c.h}"/><ellipse cx="32" cy="44" rx="12" ry="8.5" fill="${c.s}"/><path d="M30 41h4l-2 3Z" fill="#E0568C"/><circle cx="23" cy="33" r="3" fill="#2E2118"/><circle cx="41" cy="33" r="3" fill="#2E2118"/><circle cx="24" cy="32" r="1" fill="#fff"/><circle cx="42" cy="32" r="1" fill="#fff"/><path d="M32 44v3M32 47q-3 3-6 1M32 47q3 3 6 1" stroke="#2E2118" stroke-width="1.6" fill="none" stroke-linecap="round"/><path d="M6 40l12-2M6 46l12-1M58 40l-12-2M58 46l-12-1" stroke="#2E2118" stroke-width="1.3" stroke-linecap="round" opacity=".6"/><path d="M26 15q6-4 12 0l-6 5Z" fill="#F2B705"/>`;
+  }else{
+    b=`<ellipse cx="11" cy="30" rx="8" ry="15" transform="rotate(12 11 30)" fill="${c.e}"/><ellipse cx="53" cy="30" rx="8" ry="15" transform="rotate(-12 53 30)" fill="${c.e}"/><circle cx="32" cy="34" r="23" fill="${c.h}"/><circle cx="24" cy="22" r="2.4" fill="${c.d}"/><circle cx="41" cy="19" r="3" fill="${c.d}"/><circle cx="46" cy="29" r="1.8" fill="${c.d}"/><circle cx="19" cy="31" r="1.8" fill="${c.d}"/><circle cx="11" cy="34" r="2.6" fill="${c.d}"/><circle cx="53" cy="38" r="2.4" fill="${c.d}"/><ellipse cx="32" cy="43" rx="11" ry="8.5" fill="${c.s}"/><ellipse cx="32" cy="40" rx="4" ry="3" fill="#2E2118"/><circle cx="23" cy="31" r="2.8" fill="#2E2118"/><circle cx="41" cy="31" r="2.8" fill="#2E2118"/><path d="M26 47q6 4 12 0" stroke="#2E2118" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M29 49q3 7 6 0" fill="#F07C9A"/><rect x="18" y="55" width="28" height="5" rx="2.5" fill="#F2B705"/>`;
+  }
+  return `<svg viewBox="0 0 64 64" aria-hidden="true"><g stroke="rgba(0,0,0,.2)" stroke-width="1.2">${b}</g></svg>`;
+}
+function earnLimos(k,id){
+  const E=store.earn[k]=store.earn[k]||{ex:[],rt:0};
+  if(doneList(k).includes(id)&&!E.ex.includes(id)){E.ex.push(id);store.limos+=1}
+  if(status(sel).done&&!E.rt){E.rt=1;store.limos+=10}
+  save();
+}
+function renderShop(){
+  live=null;
+  let h=`<div class="stk-hero"><div class="stk-flame" style="width:56px;height:56px">${LIMO}</div><div class="stk-num">${store.limos}</div><div class="stk-lbl">limos</div></div>
+  <p class="stk-next-done" style="margin-top:0">Ganas 1 limo por ejercicio, 10 al terminar la rutina y 2 al chocar los cinco con tu amigo.</p>
+  <h2 class="grp">Comodines</h2><div class="tools"><button class="btn pri" data-buy="joker"${store.limos<100?' disabled':''}>Comprar comodín · 100 limos</button><span style="font-size:14px">Tienes ${bonusLeft()}</span></div>
+  <h2 class="grp">Amigos</h2><div class="pets">`;
+  for(const [id,P] of Object.entries(PETS)){
+    const own=store.owned.includes('pet:'+id),sk=store.skin[id];
+    h+=`<div class="pet${store.pet===id?' on':''}${own?' own':''}"><div class="pet-av">${petSVG(id,sk)}</div><b>${P.n}</b>`;
+    if(!own)h+=`<button class="btn pri" data-buy="pet:${id}"${store.limos<P.price?' disabled':''}>Desbloquear · ${P.price}</button>`;
+    else{
+      h+=store.pet===id?'<span class="ok">Tu amigo</span>':`<button class="btn" data-use="${id}">Elegir</button>`;
+      h+='<div class="skins">'+Object.entries(P.skins).map(([k,v])=>{const has=store.owned.includes(`skin:${id}:${k}`);return `<button class="btn${sk===k?' pri':''}" data-skin="${id}:${k}"${!has&&store.limos<v[1]?' disabled':''}>${v[0]}${has?'':' · '+v[1]}</button>`}).join('')+'</div>';
+    }
+    h+='</div>';
+  }
+  app.innerHTML=h+'</div>';
+}
 let bflash='';
 function buddyHTML(st,n,k){
   const B=store.buddy,isT=k===key(today);let m;
@@ -775,7 +832,7 @@ function buddyHTML(st,n,k){
   else if(st.n>0)m=`Llevas ${st.n} de ${st.total}. ¡No pares ahora!`;
   else m=isT?'¡Hoy toca '+D[sel.getDay()].tit.toLowerCase()+'! Yo ya calenté.':'Cada día cuenta.';
   const act=isT?(B.last===k?`<span class="bud-s">Ya chocaron hoy. Próximo comodín en ${5-(B.fives%5)}</span>`:'<button class="btn pri" data-five>Chocar los cinco</button>'):'';
-  return `<div class="bud"><div class="bud-av">${BEAR}</div><div class="bud-t"><b>${esc(B.name)}, tu amigo</b><p>${esc(m)}</p>${act}</div></div>`;
+  return `<div class="bud"><div class="bud-av">${petSVG(store.pet,store.skin[store.pet])}</div><div class="bud-t"><b>${PETS[store.pet].n}, tu amigo</b><p>${esc(m)}</p>${act}</div></div>`;
 }
 function renderToday(){
   live=null;
@@ -787,7 +844,7 @@ function renderToday(){
   h+=`<section class="hero d-${day.c}${st.done?' complete':''}" id="hero">
     <p class="date">${store.look.name?esc(store.look.name)+' · ':''}${DOWN[dw]} ${sel.getDate()} de ${MES[sel.getMonth()]}${key(sel)===key(today)?' (hoy)':''}</p>
     <h1>${day.n}</h1><p class="sub">${day.tit}</p>
-    <div class="streak-pill" aria-label="Racha">${FLAME}<span>${n} ${n===1?'día':'días'} de racha</span></div>
+    <div class="streak-pill" aria-label="Racha">${FLAME}<span>${n} ${n===1?'día':'días'} de racha</span></div><div class="streak-pill" style="margin-left:6px">${LIMO}<span id="limoN">${store.limos} limos</span></div>
     ${(jk||canJ)?`<div class="jk">${jk?'<div class="streak-pill"><span>Comodín usado: tu racha sigue viva</span></div>':'<button class="btn" data-joker>Usar comodín ('+((jokersThisMonth(sel)<1?1:0)+bonusLeft())+' disponibles)</button>'}</div>`:''}
     <div class="prog"><div class="cnt"><span id="cn">${st.n}</span><small> / ${st.total}</small></div><div class="bar"><i id="bar" style="width:${st.n/st.total*100}%"></i></div></div>
     <p class="lbl" id="lbl"></p>
@@ -806,7 +863,7 @@ function renderToday(){
     g.ex.forEach(x=>{h+=exItemHTML(x,dl.includes(x.id),future||lockd)});
     h+='</ul>';
   });
-  h+=`<div class="tools"><button class="btn" data-edmode>${editing?'Terminar edición':'Editar rutina'}</button>${editing?'<button class="btn pri" data-add>+ Agregar ejercicio</button>':''}</div>`;
+  h+=`<div class="tools"><button class="btn" data-edmode>${editing?'Terminar edición':'Editar rutina'}</button>${editing?'<button class="btn pri" data-add>+ Agregar ejercicio</button>':''}</div><p class="stk-next-done">Versión ${APP_V}</p>`;
   if(day.rest)h+=`<p class="restnote">Hoy no hay pesas. Marca cada punto cuando lo hagas para cerrar la semana.</p>`;
   app.innerHTML=h;
   setLabel(st);
@@ -859,6 +916,7 @@ function syncToday(){
     const pd=app.querySelector('.pen-done');if(pd)pd.hidden=pen.done.length<3;
   }
   updateTabDot();updateClaimDot();
+  const ln=document.getElementById('limoN');if(ln)ln.textContent=store.limos+' limos';
   const wk=app.querySelector('.week');
   if(wk){const t=document.createElement('div');t.innerHTML=weekStrip();wk.replaceWith(t.firstChild)}
 }
@@ -932,7 +990,7 @@ function renderStk(){
   h+=claimed(7)?[1,2,3,4,5,6,0].map(i=>`<div class="cp"><b>${D[i].n}</b><div class="sws">${cols.map(c=>`<button class="sw" data-col="${i}:${c}" style="background:var(--${c})" aria-pressed="${D[i].c===c}" aria-label="${D[i].n} ${c}"></button>`).join('')}</div></div>`).join(''):'<p class="stk-next-done">Reclama «Semana de Hierro» (7 días) para elegir el color de cada día.</p>';
   h+=`<div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Diseño de la cabecera</span>${PATS.map(([id,n,r])=>`<button class="btn${(L.pat||'none')===id?' pri':''}" data-pat="${id}"${r&&!claimed(r)?' disabled':''}>${n}${r&&!claimed(r)?' (bloqueado)':''}</button>`).join('')}</div>`;
   h+=`<h2 class="grp">Ajustes</h2><div class="tools"><span style="width:100%;font-size:14px;font-weight:700">Descanso entre series</span>${[60,90,120,180,240,300].map(v=>`<button class="btn${store.rest===v?' pri':''}" data-rest="${v}">${Math.floor(v/60)}:${String(v%60).padStart(2,'0')}</button>`).join('')}</div>
-  <div class="tools"><button class="btn${store.voice?' pri':''}" data-voice>Voz: ${store.voice?'activada':'apagada'}</button></div>
+  <div class="tools"><button class="btn${store.voice?' pri':''}" data-voice>Voz: ${store.voice?'activada':'apagada'}</button><button class="btn" data-notif>${notifLabel()}</button></div>
   <div class="tools"><button class="btn" id="expBtn">Exportar respaldo</button><button class="btn" id="impBtn">Importar respaldo</button><button class="btn" id="resetEd">Restaurar rutina original</button></div><input type="file" id="impFile" accept="application/json,.json" hidden>
   <p class="stk-next-done">Guarda un respaldo de vez en cuando: tus datos viven solo en este navegador.</p>`;
   app.innerHTML=h;
@@ -951,7 +1009,8 @@ function render(){
   document.getElementById('tabHoy').setAttribute('aria-current',view==='hoy'?'page':'false');
   document.getElementById('tabCal').setAttribute('aria-current',view==='cal'?'page':'false');
   document.getElementById('tabStk').setAttribute('aria-current',view==='stk'?'page':'false');
-  if(view==='hoy')renderToday();else if(view==='cal')renderCal();else renderStk();
+  document.getElementById('tabShop').setAttribute('aria-current',view==='shop'?'page':'false');
+  if(view==='hoy')renderToday();else if(view==='cal')renderCal();else if(view==='shop')renderShop();else renderStk();
   updateTabDot();updateClaimDot();
 }
 function go(v,noTop){view=v;render();if(!noTop)window.scrollTo(0,0)}
@@ -967,7 +1026,7 @@ app.addEventListener('click',e=>{
     const id=tk.dataset.tick,isPen=id.indexOf('pen-')===0;
     if(isPen){togglePen(key(sel),id);syncToday();return}
     const prevBest=store.bestStreak;
-    toggle(key(sel),id);updateBestStreak();syncToday();
+    toggle(key(sel),id);earnLimos(key(sel),id);updateBestStreak();syncToday();
     if(store.bestStreak>prevBest){
       const crossed=MILESTONES.filter(m=>m.n>prevBest&&m.n<=store.bestStreak);
       if(crossed.length){
@@ -1012,15 +1071,16 @@ function say(t){
   if(!store.voice||!('speechSynthesis' in window))return;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='es-ES';const v=speechSynthesis.getVoices().find(x=>/^es/i.test(x.lang));if(v)u.voice=v;speechSynthesis.speak(u)}catch(e){}
 }
-function startRest(sec,msg){restMsg=msg||'Comienza el ejercicio';clearInterval(rt);clearTimeout(rhide);restL.textContent='Descanso';rend=Date.now()+sec*1000;rt=setInterval(tickRest,250);restEl.hidden=false;tickRest()}
+function startRest(sec,msg){restMsg=msg||'Comienza el ejercicio';clearInterval(rt);clearTimeout(rhide);restL.textContent='Descanso';rend=Date.now()+sec*1000;swMsg({t:'rest',end:rend,msg:restMsg});rt=setInterval(tickRest,250);restEl.hidden=false;tickRest()}
 function stopRest(beep){
-  clearInterval(rt);rt=null;
+  clearInterval(rt);rt=null;swMsg({t:'cancel'});
   if(!beep){restEl.hidden=true;return}
   try{if(navigator.vibrate)navigator.vibrate([200,100,200]);const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.connect(c.destination);o.frequency.value=880;o.start();o.stop(c.currentTime+.4)}catch(e){}
   restL.textContent='¡A la siguiente serie!';say(restMsg);
+  if(document.hidden)notif('¡Termina el descanso!',{body:restMsg,tag:'rest-end',vibrate:[200,100,200]});
   rhide=setTimeout(()=>{restEl.hidden=true;restL.textContent='Descanso'},3000);
 }
-document.getElementById('rest15').addEventListener('click',()=>{rend+=15000;tickRest()});
+document.getElementById('rest15').addEventListener('click',()=>{rend+=15000;swMsg({t:'rest',end:rend,msg:restMsg});tickRest()});
 document.getElementById('restX').addEventListener('click',()=>{clearTimeout(rhide);stopRest(false)});
 
 app.addEventListener('change',e=>{
@@ -1125,7 +1185,7 @@ app.addEventListener('click',e=>{
   const t=e.target;
   if(t.closest('button[data-five]')){
     const B=store.buddy;if(B.last===key(today))return;
-    B.last=key(today);B.fives++;save();
+    B.last=key(today);B.fives++;store.limos+=2;save();
     const got=B.fives%5===0;
     bflash=got?'¡Cinco chocadas! Te regalo 1 comodín.':'¡Choca esos cinco! Hoy vamos con todo.';
     renderToday();updateClaimDot();say(got?'Choca esos cinco. Te regalo un comodín':'Choca esos cinco');
@@ -1133,9 +1193,43 @@ app.addEventListener('click',e=>{
   }
   if(t.closest('button[data-voice]')){store.voice=!store.voice;save();renderStk();say('Voz activada')}
 });
+function swMsg(m){try{if(navigator.serviceWorker&&navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage(m)}catch(e){}}
+function notif(t,o){
+  if(!('Notification' in window)||Notification.permission!=='granted'||!navigator.serviceWorker)return;
+  navigator.serviceWorker.ready.then(r=>r.showNotification(t,Object.assign({icon:'icon-192.png'},o))).catch(()=>{});
+}
+function notifLabel(){
+  if(!('Notification' in window))return 'Avisos: no disponibles aquí';
+  return Notification.permission==='granted'?'Avisos con la app cerrada: activados':Notification.permission==='denied'?'Avisos bloqueados en el navegador':'Activar avisos con la app cerrada';
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!navigator.serviceWorker)return;
+  if(document.hidden&&rt){const h=new Date(rend);notif('Descanso en curso',{body:'Termina a las '+h.getHours()+':'+String(h.getMinutes()).padStart(2,'0')+':'+String(h.getSeconds()).padStart(2,'0'),tag:'rest',silent:true})}
+  else navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:'rest'}).then(a=>a.forEach(n=>n.close()))).catch(()=>{});
+});
+app.addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('button[data-notif]')){if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().then(()=>renderStk());return}
+  const by=t.closest('button[data-buy]');
+  if(by){
+    const w=by.dataset.buy;
+    if(w==='joker'&&store.limos>=100){store.limos-=100;store.shopJ++}
+    else if(w.indexOf('pet:')===0){const id=w.slice(4);if(store.limos>=PETS[id].price&&!store.owned.includes(w)){store.limos-=PETS[id].price;store.owned.push(w);store.pet=id}}
+    save();renderShop();return;
+  }
+  const us=t.closest('button[data-use]');
+  if(us){store.pet=us.dataset.use;save();renderShop();return}
+  const sk=t.closest('button[data-skin]');
+  if(sk){
+    const [id,k]=sk.dataset.skin.split(':'),key2='skin:'+id+':'+k,pr=PETS[id].skins[k][1];
+    if(store.owned.includes(key2)||store.limos>=pr){if(!store.owned.includes(key2)){store.limos-=pr;store.owned.push(key2)}store.skin[id]=k;save();renderShop()}
+  }
+});
 checkStreakBreak();updateBestStreak();render();
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
-  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+  const had=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!window.__rl){window.__rl=1;location.reload()}});
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').then(r=>r.update()).catch(()=>{})});
 }
 </script>
 </body>
